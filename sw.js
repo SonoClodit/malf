@@ -1,4 +1,4 @@
-const SHELL_CACHE='malf-shell-v2';
+const SHELL_CACHE='malf-shell-v3';
 const DATA_CACHE='malf-data-v1';
 const SHELL=['/','/album','/menu/','/manifest.webmanifest','/favicon.svg','/icon-180.png','/icon-192.png','/icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(SHELL_CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
