@@ -8,7 +8,7 @@ const roomHash = (room) => createHash('sha256').update(room).digest('hex');
 const paths = (room) => { const key = roomHash(room); return { data: `malf/rooms/${key}/albums.json`, meta: `malf/rooms/${key}/meta.json` }; };
 
 export default async function handler(request) {
-  const url = new URL(request.url);
+  const url = new URL(request.url, 'https://malf.local');
   const room = (url.searchParams.get('room') || '').trim();
   if (!room || room.length > 200) return json({ error: "Parametro 'room' mancante o non valido" }, 400);
   const p = paths(room);

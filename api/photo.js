@@ -5,7 +5,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), { status
 const safeKey = (room, id) => createHash('sha256').update(`${room}:${id}`).digest('hex');
 
 export default async function handler(request) {
-  const url = new URL(request.url);
+  const url = new URL(request.url, 'https://malf.local');
   const room = (url.searchParams.get('room') || '').trim();
   const id = (url.searchParams.get('id') || '').trim();
   if (!room || room.length > 200 || !id || id.length > 200) return json({ error: 'Room o ID foto non valido' }, 400);
