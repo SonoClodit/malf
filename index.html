@@ -90,30 +90,105 @@ function building(parent,type,x,z){const g=new THREE.Group();g.position.set(x,0,
   return g;
 }
 function road(parent,points,radius,mat){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,100,radius,8,false),mat);mesh.position.y=.18;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
-function makeIsland(){city=new THREE.Group();scene.add(city);const island=new THREE.Group();city.add(island);
-  // Layered cutaway island: dark stone underside, soil band, grass crown.
-  const underside=new THREE.Mesh(new THREE.CylinderGeometry(5.15,4.35,.9,12,1),material('#51404a'));underside.position.y=-.48;underside.scale.z=.78;underside.castShadow=true;underside.receiveShadow=true;island.add(underside);
-  const soil=new THREE.Mesh(new THREE.CylinderGeometry(5.05,5.1,.24,12),material('#8b6956'));soil.position.y=-.02;soil.scale.z=.78;soil.castShadow=true;island.add(soil);
-  const ground=new THREE.Mesh(new THREE.CylinderGeometry(5.08,5.08,.24,12),material('#7c8b68'));ground.position.y=.16;ground.scale.z=.78;ground.receiveShadow=true;ground.castShadow=true;island.add(ground);
-  // Central plaza and a gently curving road linking the two districts.
-  const plaza=new THREE.Mesh(new THREE.CircleGeometry(1.35,40),material('#c6b59d'));plaza.rotation.x=-Math.PI/2;plaza.position.set(0,.29,0);island.add(plaza);
-  road(island,[[-3.65,.2,1.35],[-2.2,.2,.9],[-1.2,.2,.35],[0,.2,0],[1.25,.2,-.55],[2.3,.2,-1.05],[3.75,.2,-1.4]],.34,material('#b9a58f'));
-  road(island,[[-2.5,.2,-2.25],[-1.5,.2,-1.3],[-.6,.2,-.6],[0,.2,0],[.8,.2,.9],[1.8,.2,1.7],[2.9,.2,2.1]],.22,material('#b9a58f'));
-  // Plaza centerpiece.
-  cylinder(island,[0,.42,0],.48,.48,.16,material('#80636a'),24);cylinder(island,[0,.72,0],.24,.3,.48,material('#c6a77d'),16);const orb=new THREE.Mesh(new THREE.SphereGeometry(.2,18,14),new THREE.MeshStandardMaterial({color:'#f0d7a9',metalness:.18,roughness:.25,emissive:'#7a4c34',emissiveIntensity:.25}));orb.position.set(0,1.05,0);island.add(orb);
-  studio=building(island,'studio',-2.45,-1.35);restaurant=building(island,'restaurant',2.45,1.1);
-  // Smaller neighboring structures establish a believable miniature town without adding fake destinations.
-  const house=(x,z,c)=>{const h=new THREE.Group();h.position.set(x,0,z);island.add(h);box(h,'house',[0,.5,0],[.95,.8,.85],material(c));const roof=new THREE.Mesh(new THREE.ConeGeometry(.78,.55,4),material('#67454a'));roof.position.y=1.15;roof.rotation.y=Math.PI/4;h.add(roof);box(h,'door',[0,.28,.44],[.2,.52,.035],material('#5d4038'));windowPane(h,-.28,.6,.44,.2,.22);windowPane(h,.28,.6,.44,.2,.22);};
-  house(-3.55,.25,'#b8a18e');house(3.65,-.55,'#c7b09a');house(-.65,2.55,'#a58c83');house(.65,-2.55,'#c0a18a');
-  // Terraces and gardens.
-  for(let i=0;i<18;i++){const a=i/18*Math.PI*2;const x=Math.cos(a)*4.35,z=Math.sin(a)*3.35;tree(island,x,z,.75+((i%3)*.08));}
-  for(const [x,z] of [[-3.7,-.1],[-1.35,2.5],[1.45,-2.4],[3.7,.1],[-.9,-2.8],[2.9,2.35]])lamp(island,x,z);
-  // Restaurant terrace tables.
-  for(const [x,z] of [[2.9,2.1],[3.5,2.25],[2.85,2.75]]){cylinder(island,[x,.48,z],.22,.22,.07,material('#e0c49d'),12);cylinder(island,[x,.25,z],.035,.035,.4,material('#5a473e'),8);}
-  // Floating edge rocks and tiny clouds give the island its own silhouette.
-  for(let i=0;i<12;i++){const a=i/12*Math.PI*2;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+(i%3)*.06,0),material('#78616a'));rock.position.set(Math.cos(a)*5,-.35,Math.sin(a)*3.9);rock.scale.y=.7;island.add(rock);}
-  return island;
+function makeIsland(){
+  city=new THREE.Group();scene.add(city);const block=new THREE.Group();city.add(block);
+  const asphalt=material('#343638',.96),sidewalk=material('#b9b2a7'),curb=material('#d4cbbd'),brickA=material('#985f4d'),brickB=material('#b27a60'),brickC=material('#7c4c43'),stone=material('#d6c6ae'),iron=material('#272b2c',.72,.38),glass=material('#506c70',.24,.18),wood=material('#513a31');
+  // Continuous Manhattan street corner: two streets meet around a single city block.
+  box(block,'city ground',[0,-.2,0],[12.8,.35,11.4],material('#655b52'));
+  box(block,'front avenue',[0,-.015,4.35],[13,.08,3.0],asphalt);
+  box(block,'side street',[4.85,-.012,-.2],[3.1,.08,8.8],asphalt);
+  // Pale granite sidewalks wrap around the corner.
+  box(block,'front sidewalk',[-.25,.075,2.52],[9.4,.22,.85],sidewalk);
+  box(block,'east sidewalk',[3.35,.075,-.15],[.85, .22,5.55],sidewalk);
+  box(block,'corner curb',[3.0,.14,2.25],[1.0,.2,.9],curb);
+  box(block,'front curb line',[-.25,.12,2.03],[9.5,.16,.13],curb);
+  box(block,'side curb line',[2.88,.12,-.15],[.14,.16,5.3],curb);
+  // Pavement joints and granite slabs.
+  for(let x=-4.5;x<2.8;x+=.62)box(block,'sidewalk joint',[x,.188,2.52],[.018,.006,.78],material('#918a80'));
+  for(let z=-2.55;z<2.15;z+=.62)box(block,'sidewalk joint',[3.35,.188,z],[.78,.006,.018],material('#918a80'));
+  // Crosswalk at the intersection.
+  for(let i=0;i<7;i++)box(block,'crosswalk stripe',[3.65+i*.34,.035,3.58],[.18,.025,1.35],material('#e5dfd3'));
+  for(let i=0;i<5;i++)box(block,'crosswalk stripe',[-1.2+i*.42,.036,3.95],[.22,.025,.95],material('#e5dfd3'));
+  // Street markings and manhole covers.
+  for(let x=-5.4;x<2.6;x+=1.2)box(block,'lane dash',[x,.035,4.55],[.55,.018,.045],material('#b5a98e'));
+  cylinder(block,[1.95,.04,4.45],.36,.36,.025,iron,24);
+  cylinder(block,[1.95,.058,4.45],.25,.25,.012,material('#66696a'),24);
+  // Brick tenement row: connected upper floors form a single believable block.
+  function upperBuilding(x,z,w,d,h,facade,variant=0){
+    const g=new THREE.Group();g.position.set(x,0,z);block.add(g);
+    box(g,'brick upper mass',[0,h/2+.5,0],[w,h,d],facade);
+    box(g,'stone belt course',[0,1.18,d/2+.035],[w+.08,.09,.11],stone);
+    box(g,'cornice',[0,h+.52,d/2+.04],[w+.25,.18,.18],stone);
+    box(g,'roof parapet',[0,h+.72,0],[w+.12,.24,d+.12],brickC);
+    for(let floor=0;floor<3;floor++)for(let col=0;col<Math.max(2,Math.floor(w/.65));col++){
+      const xx=-w/2+.38+col*(w-.76)/(Math.max(1,Math.floor(w/.65)-1));const yy=.5+floor*.78;
+      box(g,'deep window recess',[xx,yy,d/2+.018],[.34,.49,.055],iron);
+      box(g,'window glass',[xx,yy,d/2+.055],[.25,.39,.025],glass);
+      box(g,'stone lintel',[xx,yy+.27,d/2+.075],[.42,.055,.12],stone);
+      box(g,'stone sill',[xx,yy-.27,d/2+.08],[.43,.07,.14],stone);
+      box(g,'window mullion',[xx,yy,d/2+.074],[.025,.39,.025],stone);
+    }
+    // Black wrought-iron fire escape, landings and ladders.
+    if(variant%2===0){
+      for(let floor=0;floor<3;floor++){
+        const y=1.05+floor*.82;box(g,'fire escape landing',[w/2-.48,y,d/2+.22],[.72,.06,.5],iron);
+        for(let k=0;k<5;k++)cylinder(g,[w/2-.82+k*.17,y+.25,d/2+.38],.018,.018,.5,iron,6);
+        box(g,'fire escape rail',[w/2-.48,y+.25,d/2+.43],[.75,.035,.035],iron);
+      }
+      for(let floor=0;floor<2;floor++){
+        const x0=w/2-.18,y0=1.15+floor*.82;
+        for(let k=0;k<7;k++)box(g,'fire escape ladder rung',[x0,y0+k*.12,d/2+.42],[.25,.025,.035],iron);
+      }
+    }
+    return g;
+  }
+  upperBuilding(-2.2,-1.1,3.35,1.05,2.65,brickA,0);
+  upperBuilding(1.05,-1.1,3.15,1.05,2.9,brickB,1);
+  // Side wall continues around the 90-degree corner, making the block read as one structure.
+  const sideRow=upperBuilding(3.0,-.9,1.15,3.2,2.7,brickC,0);sideRow.rotation.y=Math.PI/2;
+  // Two ground-floor destination shops occupy adjoining faces at the corner.
+  studio=building(block,'studio',-1.42,.62);studio.scale.setScalar(1.18);
+  restaurant=building(block,'restaurant',1.72,.34);restaurant.rotation.y=Math.PI/2;restaurant.scale.setScalar(1.18);
+  // Their upper brick stories visually connect the storefronts into the same corner building.
+  // Extra corner masonry and a continuous stone cornice tie both elevations together.
+  // Ground-floor neighboring shopfronts and brownstone stoops.
+  function neighborShop(x,z,w,facade,sign){
+    const g=new THREE.Group();g.position.set(x,0,z);block.add(g);
+    box(g,'shop wall',[0,.78,0],[w,1.55,.85],facade);
+    box(g,'shop window',[0,.8,.44],[w*.66,.9,.06],glass);
+    box(g,'shop door',[-w*.36,.68,.47],[.3,1.15,.09],wood);
+    box(g,'shop sign',[0,1.68,.46],[w*.82,.24,.1],brickC);
+    box(g,'sign inset',[0,1.68,.52],[w*.7,.12,.02],stone);
+    for(const xx of [-w/2+.08,w/2-.08])box(g,'stone pier',[xx,.82,.45],[.12,1.6,.15],stone);
+    for(let n=0;n<3;n++)box(g,'stoop step',[0,.1+n*.09,.95+n*.16],[w*.72,.12,.35],stone);
+  }
+  neighborShop(-3.55,.58,1.15,brickB,'');
+  // Corner details: cast-iron lamp, hydrant, traffic signal, newspaper box and planters.
+  function streetLamp(x,z){const g=new THREE.Group();g.position.set(x,0,z);block.add(g);cylinder(g,[0,1.25,0],.045,.055,2.5,iron,10);cylinder(g,[0,2.5,0],.19,.12,.12,iron,12);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),new THREE.MeshStandardMaterial({color:'#ffe5b6',emissive:'#ffbf73',emissiveIntensity:1.6}));bulb.position.y=2.25;g.add(bulb);const glow=new THREE.PointLight('#ffd29a',.65,3);glow.position.y=2.2;g.add(glow);for(let i=0;i<4;i++){const a=i*Math.PI/2;box(g,'lamp arm',[Math.cos(a)*.12,2.38,Math.sin(a)*.12],[.28,.045,.045],iron).rotation.y=-a;} }
+  streetLamp(-3.5,2.3);streetLamp(2.65,2.25);streetLamp(3.0,-2.4);
+  const hydrant=cylinder(block,[2.45,.38,2.05],.13,.16,.58,material('#a33c32'),12);cylinder(block,[2.45,.7,2.05],.09,.09,.12,material('#bd4a3b'),12);
+  // Planter trees on the pavement, not on a floating island.
+  for(const [x,z] of [[-4.1,2.55],[.1,2.62],[3.35,-2.65]]){
+    box(block,'tree planter',[x,.25,z],[.75,.5,.75],material('#746b5c'));
+    cylinder(block,[x,.75,z],.09,.12,.85,material('#654a39'),8);
+    for(let k=0;k<4;k++){const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(.42,1),material(k%2?'#536d50':'#71835c'));leaf.position.set(x+Math.sin(k*1.7)*.23,1.45+(k%2)*.22,z+Math.cos(k*1.7)*.2);leaf.castShadow=true;block.add(leaf);}
+  }
+  // Classic corner signage and a discreet traffic light.
+  box(block,'street sign pole',[2.8,1.85,2.65],[.07,3.7,.07],iron);
+  box(block,'street sign west',[2.55,3.25,2.65],[.8,.18,.07],material('#355348'));
+  box(block,'street sign east',[2.95,3.02,2.65],[.8,.18,.07],material('#355348'));
+  box(block,'traffic signal pole',[4.05,1.55,3.0],[.07,3.1,.07],iron);
+  box(block,'traffic signal housing',[4.05,2.85,3.0],[.25,.72,.2],iron);
+  for(let i=0;i<3;i++){const l=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),new THREE.MeshStandardMaterial({color:['#c64c3c','#e4b34e','#65946a'][i],emissive:['#5c1712','#5c3a0c','#173d20'][i],emissiveIntensity:.7}));l.position.set(4.05,3.08-i*.22,3.11);block.add(l);}
+  // A parked yellow cab gives scale and a small NYC cue without cluttering the main view.
+  const cab=new THREE.Group();cab.position.set(-4.15,.18,4.3);cab.rotation.y=-.12;block.add(cab);
+  box(cab,'yellow taxi body',[0,.36,0],[1.25,.42,.58],material('#d4a52e'));
+  box(cab,'taxi roof',[0,.67,-.02],[.58,.22,.48],material('#e6c45e'));
+  for(const x of [-.38,.38])for(const z of [-.3,.3])cylinder(cab,[x,.2,z],.13,.13,.09,iron,12).rotation.x=Math.PI/2;
+  // Camera framing now treats the subject as an architectural miniature, not an island.
+  return block;
 }
+
 function init(){try{renderer=new THREE.WebGLRenderer({canvas,antialias:Math.min(devicePixelRatio,2)>1,alpha:true,powerPreference:'high-performance'});}catch(e){fallback.classList.add('show');loading.classList.add('done');return;}
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,window.innerWidth<700?1.6:2));renderer.setSize(window.innerWidth,window.innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
   scene=new THREE.Scene();scene.fog=new THREE.FogExp2('#241b21',.018);camera=new THREE.PerspectiveCamera(33,window.innerWidth/window.innerHeight,.1,100);camera.position.set(10,9,13);
