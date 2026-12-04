@@ -1,3 +1,164 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171315"><title>MALF — Menù</title><link rel="manifest" href="/manifest.webmanifest"><style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#171315;color:#f3ede5;font-family:system-ui,sans-serif}.nav{height:66px;padding:9px clamp(14px,4vw,36px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(197,167,125,.32);background:#171315}.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:#f3ede5;font:600 20px Georgia,serif;letter-spacing:.18em}.mark{width:36px;height:36px;display:grid;place-items:center;border:1px solid #c5a77d;border-radius:50%;color:#c5a77d;font:12px system-ui}.links{display:flex;gap:clamp(12px,3vw,28px)}.links a{color:#d7cabe;text-decoration:none;font:700 9px system-ui;letter-spacing:.15em;text-transform:uppercase}.links a.active{color:#c5a77d}main{height:calc(100% - 66px)}iframe{width:100%;height:100%;border:0;display:block;background:#171315}@media(max-width:420px){.nav{height:58px;padding-inline:12px}.brand{font-size:17px}.links{gap:10px}.links a{font-size:8px;letter-spacing:.08em}main{height:calc(100% - 58px)}}
-</style></head><body><header class="nav"><a class="brand" href="/" aria-label="Torna a MALF"><span class="mark">M·A</span><span>MALF</span></a><nav class="links"><a href="/">Universo</a><a href="/album">Album</a><a href="/menu/" class="active" aria-current="page">Menù</a></nav></header><main><iframe src="https://malf-menu.vercel.app/menu/" title="MALF — Menù interattivo" loading="eager" allow="fullscreen"></iframe></main><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});</script></body></html>
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171315"><meta name="description" content="Malf – Solo per Te. Una serata speciale preparata con amore.">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<title>MALF — Menù</title>
+<style>
+:root{color-scheme:dark;--ink:#171315;--ivory:#f3ede5;--wine:#641f32;--gold:#c5a77d;--muted:#c9bcb4;--line:rgba(197,167,125,.25);--card:#211a1e;--shadow:0 22px 70px rgba(0,0,0,.24)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 70% 0,rgba(100,31,50,.28),transparent 40%),var(--ink);color:var(--ivory);font-family:Manrope,system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer}a{color:inherit}.shell{max-width:1060px;margin:auto;padding:0 26px}.nav{height:70px;position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:16px;background:rgba(23,19,21,.94);backdrop-filter:blur(16px);border-bottom:1px solid var(--line);padding:0 max(20px,calc((100vw - 1060px)/2))}.brand{display:flex;align-items:center;gap:11px;text-decoration:none;font:600 19px "Cormorant Garamond",serif;letter-spacing:.23em}.mark{width:36px;height:36px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold);font:12px Manrope;letter-spacing:-.08em}.links{display:flex;gap:clamp(12px,3vw,27px)}.links a{font-size:9px;letter-spacing:.15em;font-weight:800;text-transform:uppercase;text-decoration:none;color:var(--muted)}.links a.active,.links a:hover{color:var(--gold)}.hero{display:grid;grid-template-columns:240px 1fr;gap:44px;align-items:center;padding:65px 0 56px;border-bottom:1px solid var(--line)}.hero-photo{width:240px;aspect-ratio:1;border-radius:50%;object-fit:cover;border:1px solid rgba(197,167,125,.55);box-shadow:0 0 0 11px rgba(197,167,125,.045),var(--shadow)}.eyebrow{color:var(--gold);font-size:9px;font-weight:800;letter-spacing:.25em;text-transform:uppercase}.hero h1{font:500 clamp(54px,7vw,78px)/.9 "Cormorant Garamond",serif;margin:14px 0}.hero h1 em{color:var(--gold);font-weight:400}.hero p{color:var(--muted);font-size:13px;line-height:1.9;max-width:520px}.hero-note{display:inline-flex;gap:8px;align-items:center;margin-top:8px;padding:9px 13px;border:1px solid var(--line);border-radius:40px;color:var(--gold);font-size:9px;letter-spacing:.12em;text-transform:uppercase}.intro{text-align:center;padding:42px 0 8px}.intro h2{font:500 40px "Cormorant Garamond",serif;margin:8px 0}.intro p{font-size:12px;color:var(--muted);line-height:1.8}.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:34px 0 70px}.section{border:1px solid var(--line);background:linear-gradient(145deg,rgba(255,255,255,.025),rgba(100,31,50,.09));padding:25px 24px;border-radius:5px;min-width:0}.section.wide{grid-column:1/-1}.section h3{margin:0 0 16px;text-align:center;color:var(--gold);font:600 25px "Cormorant Garamond",serif;letter-spacing:.13em;text-transform:uppercase}.dish{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:15px 0;border-bottom:1px solid rgba(197,167,125,.13)}.dish:last-child{border-bottom:0}.dish.selected{background:rgba(197,167,125,.055);margin:0 -10px;padding:15px 10px;border-radius:4px}.dish-info{min-width:0;flex:1}.dish h4{margin:0;color:var(--ivory);font:600 21px/1.1 "Cormorant Garamond",serif}.dish p{margin:6px 0 0;color:var(--muted);font-size:10px;line-height:1.7}.price{display:inline-flex;align-items:center;gap:6px;margin-top:8px;color:var(--gold);font-size:10px;font-weight:700;white-space:nowrap}.toggle,.qty button{width:38px;height:38px;flex:0 0 38px;border:1px solid rgba(197,167,125,.48);border-radius:50%;background:transparent;color:var(--gold);font-size:19px;display:grid;place-items:center;transition:.2s}.toggle:hover,.qty button:hover:not(:disabled){background:var(--gold);color:var(--ink)}.toggle[aria-pressed=true]{background:var(--gold);color:var(--ink);border-color:var(--gold)}.qty{display:flex;align-items:center;gap:9px}.qty output{min-width:18px;text-align:center;color:var(--muted);font-size:13px;font-weight:700}.qty output.active{color:var(--gold)}.qty button:disabled{opacity:.3;cursor:not-allowed}.section.tasting{background:linear-gradient(135deg,rgba(100,31,50,.24),rgba(197,167,125,.07))}.order{margin:0 0 72px;padding:30px;border:1px solid var(--line);border-radius:6px;background:linear-gradient(145deg,rgba(100,31,50,.22),rgba(255,255,255,.025))}.order h3{margin:0 0 8px;text-align:center;color:var(--gold);font:600 30px "Cormorant Garamond",serif;letter-spacing:.12em;text-transform:uppercase}.order-hint{text-align:center;color:var(--muted);font-size:11px;margin:0 0 22px}.custom-form{display:grid;grid-template-columns:1fr 125px auto;gap:10px;padding:16px;border:1px solid var(--line);border-radius:5px;background:rgba(0,0,0,.14)}.custom-form input{width:100%;min-width:0;padding:12px 13px;color:var(--ivory);background:#171315;border:1px solid var(--line);border-radius:4px;outline:none;font-size:12px}.custom-form input:focus{border-color:var(--gold)}.custom-form button,.order-action{border:1px solid var(--gold);border-radius:4px;background:var(--gold);color:var(--ink);padding:12px 17px;font-size:9px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.custom-form button:disabled{opacity:.4;cursor:not-allowed}.empty{text-align:center;color:var(--muted);font:italic 18px "Cormorant Garamond",serif;padding:25px 0 6px}.order-list{list-style:none;padding:0;margin:20px 0 0}.order-line{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 2px;border-bottom:1px solid rgba(197,167,125,.14)}.order-name{font:500 20px "Cormorant Garamond",serif}.order-subtotal{color:var(--gold);font-size:11px;font-weight:700;white-space:nowrap}.remove-custom{border:0;background:transparent;color:var(--muted);font-size:18px;padding:4px}.remove-custom:hover{color:#e8a4a4}.total-row{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:19px;padding-top:18px;border-top:1px solid var(--line)}.total-row span:first-child{font:600 24px "Cormorant Garamond",serif;letter-spacing:.1em;text-transform:uppercase}.total-value{color:var(--gold);font:700 23px "Cormorant Garamond",serif}.order-action{width:100%;margin-top:20px;padding:16px;font:600 19px "Cormorant Garamond",serif;letter-spacing:.12em}.order-action:hover,.custom-form button:hover{filter:brightness(1.08)}.ordered{text-align:center;color:var(--gold);font:18px "Cormorant Garamond",serif;padding-top:16px}.gallery{padding:10px 0 70px}.gallery h2{text-align:center;color:var(--gold);font:600 30px "Cormorant Garamond",serif;letter-spacing:.15em;text-transform:uppercase}.gallery p{text-align:center;color:var(--muted);font-size:11px}.gallery-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:28px}.gallery-grid img{width:100%;aspect-ratio:1;object-fit:cover;border:5px solid #e8dfd5;box-shadow:0 13px 30px rgba(0,0,0,.3);transition:transform .35s}.gallery-grid img:nth-child(odd){transform:rotate(-2deg)}.gallery-grid img:nth-child(even){transform:rotate(2deg)}.gallery-grid img:hover{transform:rotate(0) scale(1.025)}.footer{padding:27px 0 110px;text-align:center;border-top:1px solid var(--line);color:var(--muted);font:italic 17px/1.7 "Cormorant Garamond",serif}.footer span{display:block;color:var(--gold);font-size:22px;margin-top:12px}.cart-bar{position:fixed;z-index:25;left:0;right:0;bottom:0;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:rgba(33,26,30,.97);backdrop-filter:blur(14px);border-top:1px solid var(--gold);box-shadow:0 -12px 38px rgba(0,0,0,.25)}.cart-inner{max-width:1000px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px}.cart-info{display:flex;flex-direction:column;gap:3px}.cart-count{color:var(--muted);font-size:9px;letter-spacing:.16em;text-transform:uppercase}.cart-total{color:var(--gold);font:600 23px "Cormorant Garamond",serif}.cart-button{border:1px solid var(--gold);border-radius:3px;background:var(--gold);color:var(--ink);padding:12px 20px;font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}.live{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:740px){.shell{padding:0 18px}.nav{height:62px;padding:0 15px}.brand{font-size:16px;gap:8px}.mark{width:32px;height:32px}.links{gap:12px}.links a{font-size:8px;letter-spacing:.07em}.hero{grid-template-columns:1fr;gap:25px;text-align:center;padding:42px 0}.hero-photo{width:min(210px,60vw);margin:auto}.hero p{margin:0 auto}.menu-grid{grid-template-columns:1fr;gap:13px;margin:25px 0 50px}.section.wide{grid-column:auto}.section{padding:22px 18px}.intro h2{font-size:34px}.order{padding:22px 16px}.custom-form{grid-template-columns:1fr 110px}.custom-form button{grid-column:1/-1}.gallery-grid{grid-template-columns:repeat(2,1fr);gap:16px}.dish h4{font-size:20px}.footer{padding-bottom:115px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="nav"><a class="brand" href="/" aria-label="Torna a MALF"><span class="mark">M·A</span><span>MALF</span></a><nav class="links" aria-label="Navigazione MALF"><a href="/">Universo</a><a href="/album">Album</a><a class="active" href="/menu/" aria-current="page">Menù</a></nav></header>
+<main class="shell">
+<section class="hero"><img class="hero-photo" src="https://malf-menu.vercel.app/assets/hands-CFOojrRD.jpeg" alt="Le nostre mani intrecciate"><div><div class="eyebrow">Una serata speciale · Solo per te</div><h1>Malf — <em>Solo per Te</em></h1><p>Una serata speciale preparata con amore. Scegli ciò che ti va, componi la tua cena e aggiungi tutte le coccole che desideri.</p><div class="hero-note">💋 Il conto si paga in baci e coccole</div></div></section>
+<section class="intro"><div class="eyebrow">La carta dello chef</div><h2>Stasera cosa ti va?</h2><p>Ogni scelta è un piccolo desiderio. Aggiungi i piatti che preferisci alla tua selezione.</p></section>
+<div id="menu-grid" class="menu-grid" aria-label="Menu"></div>
+<section id="riepilogo" class="order"><h3>Il tuo ordine</h3><p class="order-hint">Componi la tua serata. Il conto è in baci, naturalmente.</p>
+<form id="custom-form" class="custom-form"><input id="custom-name" type="text" maxlength="80" placeholder="Aggiungi un piatto speciale..." aria-label="Nome del piatto personalizzato"><input id="custom-price" type="number" min="0" max="999" step="1" placeholder="Baci 💋" aria-label="Prezzo in baci"><button id="custom-add" type="submit" disabled>Aggiungi</button></form>
+<div id="order-content" aria-live="polite"><p class="empty">La tua selezione è ancora vuota. Scegli qualcosa che ti faccia sorridere. ♡</p></div><div id="order-confirmation" class="ordered" hidden>La selezione è pronta. Lo chef ti aspetta. ❤️</div></section>
+<section class="gallery"><h2>Noi Due</h2><p>Qualche ricordo, incorniciato nel cuore.</p><div class="gallery-grid">
+<img src="https://malf-menu.vercel.app/assets/p1-BEmPuVSL.jpeg" alt="Noi due – ricordo 1" loading="lazy"><img src="https://malf-menu.vercel.app/assets/p2-BFWYiXJ7.jpeg" alt="Noi due – ricordo 2" loading="lazy"><img src="https://malf-menu.vercel.app/assets/p3-DmpAMq5h.jpeg" alt="Noi due – ricordo 3" loading="lazy"><img src="https://malf-menu.vercel.app/assets/p4-DciHKK3Y.jpeg" alt="Noi due – ricordo 4" loading="lazy"><img src="https://malf-menu.vercel.app/assets/p5-DF4LF4TF.jpeg" alt="Noi due – ricordo 5" loading="lazy"><img src="https://malf-menu.vercel.app/assets/p6-sGU_Svwx.jpeg" alt="Noi due – ricordo 6" loading="lazy"></div></section>
+<footer class="footer">Si informa la gentile cliente che il conto verrà saldato esclusivamente in baci e coccole. Non si accettano contanti né carte di credito.<span>💋</span></footer>
+</main>
+<div id="cart-bar" class="cart-bar" hidden><div class="cart-inner"><div class="cart-info"><span id="cart-count" class="cart-count"></span><span id="cart-total" class="cart-total"></span></div><button id="view-order" class="cart-button" type="button">Vedi ordine ↓</button></div></div>
+<div id="live-region" class="live" aria-live="polite" aria-atomic="true"></div>
+<script>
+(() => {
+  const MENU = [
+    { title:"Per iniziare", items:[
+      {id:"provoline",name:"Provoline Affumicate",description:"Provoline affumicate servite calde.",price:2},
+      {id:"bruschette",name:"Bruschette dello Chef",description:"Pane croccante con datterini freschi, burrata e basilico.",price:3},
+      {id:"tagliere",name:"Tagliere Italiano",description:"Selezione di salumi, formaggi, olive e taralli.",price:5}
+    ]},
+    { title:"Primi", items:[
+      {id:"carbonara",name:"Carbonara Classica",description:"Guanciale croccante, crema di tuorlo, pecorino romano e pepe nero.",price:8},
+      {id:"orecchiette",name:"Orecchiette alla Positanese",description:"Salsiccia, datterini, burrata e stracciatella.",price:9},
+      {id:"gnocchetti",name:"Gnocchetti dello Chef",description:"Crema di zucchine, guanciale croccante, burrata e stracciatella.",price:9},
+      {id:"trofie",name:"Trofie al Pesto",description:"Pesto di basilico, burrata, granella di pistacchio e scorza di limone.",price:8},
+      {id:"risotto-zafferano",name:"Risotto allo Zafferano e Salsiccia",description:"Riso Carnaroli mantecato allo zafferano con salsiccia sgranata e rosolata.",price:9},
+      {id:"risotto-gorgonzola",name:"Risotto Gorgonzola e Noci",description:"Cremoso risotto al gorgonzola DOP con granella di noci tostate.",price:8}
+    ]},
+    { title:"Secondi", items:[
+      {id:"smash-burger",name:"Smash Burger Speciale",description:"Bun morbido, hamburger succoso, uovo al tegamino, cheddar fuso, bacon croccante, pomodorini, insalata fresca e salsa BBQ.",price:10},
+      {id:"pollo-limone",name:"Pollo al Limone e Rosmarino",description:"Bocconcini di petto di pollo morbidi dorati in padella con crema al limone e rosmarino.",price:7},
+      {id:"cotoletta",name:"Cotoletta alla Milanese",description:"Petto di pollo panato super croccante servito con contorno di patatine.",price:7},
+      {id:"frittata",name:"Frittata Ricca Primavera",description:"Morbida frittata con zucchine, provola filante e pomodorini.",price:6},
+      {id:"involtini",name:"Involtini Filanti",description:"Fettine di carne farcite con prosciutto cotto e formaggio fuso.",price:8}
+    ]},
+    { title:"Dolci", items:[
+      {id:"tiramisu",name:"Tiramisù",price:5},
+      {id:"fragole",name:"Fragole e Cioccolato",price:4},
+      {id:"gelato",name:"Gelato con Topping a scelta",price:3}
+    ]},
+    { title:"Bevande", items:[
+      {id:"acqua",name:"Acqua Naturale o Frizzante",price:0,freeLabel:"Gratis"},
+      {id:"bibita",name:"Bibita",price:1},
+      {id:"vino",name:"Calice di vino",price:2}
+    ]},
+    { title:"Menù Degustazione", className:"tasting wide", items:[
+      {id:"degustazione",name:"“Mi affido allo Chef”",description:"Lascia scegliere tutto allo chef.",price:20}
+    ]},
+    { title:"Extra", className:"wide", items:[
+      {id:"abbraccio",name:"Abbraccio di 30 secondi",price:1,multiple:true},
+      {id:"mano",name:"Mano nella mano durante il film",price:2,multiple:true},
+      {id:"massaggio",name:"Massaggio di 15 minuti",price:8,multiple:true},
+      {id:"imboccata",name:"Dolce condiviso con imboccata dello chef",price:5,multiple:true},
+      {id:"bonus",name:"Bacio Bonus (utilizzabile una sola volta)",price:0,freeLabel:"Gratis"}
+    ]}
+  ];
+  const dishes = new Map(MENU.flatMap(s=>s.items).map(d=>[d.id,d]));
+  const custom = new Map();
+  const cart = new Map();
+  const $ = id => document.getElementById(id);
+  const kiss = n => String(n)+" "+(n===1?"bacio":"baci");
+  const price = d => d.freeLabel || kiss(d.price);
+  const cartLines = () => Array.from(cart.entries()).map(([id,qty])=>({dish:dishes.get(id)||custom.get(id),qty})).filter(x=>x.dish && x.qty>0);
+  const summary = () => {
+    const lines=cartLines();
+    const count=lines.reduce((n,x)=>n+x.qty,0);
+    const total=lines.reduce((n,x)=>n+x.dish.price*x.qty,0);
+    return {lines,count,total};
+  };
+  function renderMenu(){
+    $("menu-grid").innerHTML="";
+    MENU.forEach(section=>{
+      const card=document.createElement("section");
+      card.className="section "+(section.className||"");
+      const heading=document.createElement("h3"); heading.textContent=section.title; card.append(heading);
+      section.items.forEach(d=>{
+        const qty=cart.get(d.id)||0;
+        const row=document.createElement("div"); row.className="dish"+(qty?" selected":"");
+        const info=document.createElement("div"); info.className="dish-info";
+        const title=document.createElement("h4"); title.textContent=d.name; info.append(title);
+        if(d.description){const desc=document.createElement("p");desc.textContent=d.description;info.append(desc);}
+        const label=document.createElement("div");label.className="price";label.textContent="💋 "+price(d);info.append(label);
+        row.append(info);
+        if(d.multiple){
+          const q=document.createElement("div");q.className="qty";
+          const minus=document.createElement("button");minus.type="button";minus.textContent="−";minus.disabled=qty===0;minus.setAttribute("aria-label","Rimuovi uno: "+d.name);
+          minus.addEventListener("click",()=>change(d.id,-1));
+          const output=document.createElement("output");output.textContent=String(qty);if(qty)output.classList.add("active");output.setAttribute("aria-label",String(qty)+" selezionati");
+          const plus=document.createElement("button");plus.type="button";plus.textContent="+";plus.setAttribute("aria-label","Aggiungi uno: "+d.name);plus.addEventListener("click",()=>change(d.id,1));
+          q.append(minus,output,plus);row.append(q);
+        }else{
+          const button=document.createElement("button");button.type="button";button.className="toggle";button.textContent=qty?"✓":"+";button.setAttribute("aria-pressed",qty?"true":"false");button.setAttribute("aria-label",qty?"Rimuovi dalla selezione: "+d.name:"Aggiungi alla selezione: "+d.name);button.addEventListener("click",()=>change(d.id,qty?0:1,true));row.append(button);
+        }
+        card.append(row);
+      });
+      $("menu-grid").append(card);
+    });
+  }
+  function change(id,amount,toggle){
+    const current=cart.get(id)||0;const next=toggle?amount:Math.max(0,current+amount);
+    if(next===0)cart.delete(id);else cart.set(id,next);
+    $("order-confirmation").hidden=true;
+    renderMenu();renderOrder();
+    const d=dishes.get(id)||custom.get(id);if(d)$("live-region").textContent=next?d.name+" aggiunto alla selezione.":d.name+" rimosso dalla selezione.";
+  }
+  function renderOrder(){
+    const {lines,count,total}=summary();const content=$("order-content");content.innerHTML="";
+    $("cart-bar").hidden=count===0;
+    if(count===0){const empty=document.createElement("p");empty.className="empty";empty.textContent="La tua selezione è ancora vuota. Scegli qualcosa che ti faccia sorridere. ♡";content.append(empty);return;}
+    const list=document.createElement("ul");list.className="order-list";
+    lines.forEach(({dish,qty})=>{
+      const li=document.createElement("li");li.className="order-line";
+      const name=document.createElement("div");name.className="order-name";name.textContent=(qty>1?qty+"× ":"")+dish.name;
+      const subtotal=document.createElement("span");subtotal.className="order-subtotal";subtotal.textContent=dish.freeLabel?"💋 Gratis":"💋 "+kiss(dish.price*qty);
+      li.append(name,subtotal);
+      if(custom.has(dish.id)){const remove=document.createElement("button");remove.className="remove-custom";remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","Rimuovi "+dish.name);remove.addEventListener("click",()=>{cart.delete(dish.id);custom.delete(dish.id);renderMenu();renderOrder();});li.append(remove);}
+      list.append(li);
+    });
+    content.append(list);
+    const totalRow=document.createElement("div");totalRow.className="total-row";
+    const label=document.createElement("span");label.textContent="Totale";
+    const value=document.createElement("strong");value.className="total-value";value.textContent="💋 "+kiss(total);
+    totalRow.append(label,value);content.append(totalRow);
+    const order=document.createElement("button");order.className="order-action";order.type="button";order.textContent="Ordina ora";
+    order.addEventListener("click",()=>{
+      const subject="Nuovo ordine da Malf – "+kiss(total);
+      const linesText=["Nuovo ordine ricevuto da Malf – Solo per Te","","Dettagli ordine:"].concat(lines.map(x=>"• "+(x.qty>1?x.qty+"× ":"")+x.dish.name+" — "+(x.dish.freeLabel?"Gratis":kiss(x.dish.price*x.qty)))).concat(["","Totale: "+kiss(total)+" 💋","","Con amore ❤️"]);
+      window.location.href="mailto:malfsoloperte@gmail.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(linesText.join("\n"));
+      $("order-confirmation").hidden=false;
+    });
+    content.append(order);
+  }
+  function updateCustomButton(){const priceValue=$("custom-price").value;const number=Number(priceValue);$("custom-add").disabled=!$("custom-name").value.trim()||priceValue===""||!Number.isFinite(number)||number<0||!Number.isInteger(number);}
+  $("custom-name").addEventListener("input",updateCustomButton);$("custom-price").addEventListener("input",updateCustomButton);
+  $("custom-form").addEventListener("submit",event=>{
+    event.preventDefault();const name=$("custom-name").value.trim();const value=Number($("custom-price").value);
+    if(!name||!Number.isInteger(value)||value<0)return;
+    const id="custom-"+Date.now();const dish={id,name,price:value,...(value===0?{freeLabel:"Gratis"}:{})};
+    custom.set(id,dish);cart.set(id,1);$("custom-name").value="";$("custom-price").value="";updateCustomButton();$("order-confirmation").hidden=true;renderOrder();$("live-region").textContent=name+" aggiunto al tuo ordine.";
+  });
+  $("view-order").addEventListener("click",()=> $("riepilogo").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"}));
+  renderMenu();renderOrder();
+})();
+</script>
+</body></html>
