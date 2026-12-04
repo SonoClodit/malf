@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="it" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Malf Universe — Il Portale di Alfo & Mary</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Dancing Script & Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            hubBgDark: '#0d020a',
+            hubBgLight: '#1f0819',
+            hubCardBg: 'rgba(255, 255, 255, 0.07)',
+            hubBorder: 'rgba(255, 117, 143, 0.25)',
+            hubPrimary: '#ff4d6d',
+            hubSecondary: '#ff758f',
+            hubAccent: '#ffb703',
+            hubGlow: '#c9184a'
+          },
+          fontFamily: {
+            serif: ['"Dancing Script"', 'cursive'],
+            sans: ['"Poppins"', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background: linear-gradient(135deg, #0d020a 0%, #1f0a1c 50%, #2b081e 100%);
+      color: #ffe6ed;
+      font-family: 'Poppins', sans-serif;
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Floating glowing particles */
+    .particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 0;
+      animation: floatUp 8s infinite linear;
+      opacity: 0;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(105vh) scale(0.4) rotate(0deg);
+        opacity: 0;
+      }
+      20% { opacity: 0.8; }
+      80% { opacity: 0.8; }
+      100% {
+        transform: translateY(-10vh) scale(1.2) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    /* Glassmorphism card effect */
+    .glass-hub-card {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 182, 193, 0.18);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+      transition: all 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    .glass-hub-card:hover {
+      transform: translateY(-5px) scale(1.01);
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 117, 143, 0.5);
+      box-shadow: 0 16px 50px rgba(255, 77, 109, 0.22);
+    }
+
+    .glass-header {
+      background: rgba(13, 2, 10, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 117, 143, 0.2);
+    }
+
+    /* Pulsing glow line */
+    .glow-border-bottom {
+      position: relative;
+    }
+    .glow-border-bottom::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 10%;
+      right: 10%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #ff4d6d, #ffb703, transparent);
+    }
+  </style>
+</head>
+<body class="min-h-full flex flex-col relative overflow-x-hidden pb-12">
+
+  <div id="particlesContainer" class="fixed inset-0 pointer-events-none z-0 overflow-hidden"></div>
+
+  <header class="sticky top-0 z-40 glass-header px-4 py-3 shadow-lg glow-border-bottom">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+      
+      <!-- Brand Logo -->
+      <div class="flex items-center space-x-2.5 cursor-pointer" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+        <span class="text-2xl animate-pulse">🪐</span>
+        <span class="font-serif text-3xl font-bold bg-gradient-to-r from-pink-400 via-rose-400 to-amber-300 bg-clip-text text-transparent tracking-wide">
+          Malf Universe
+        </span>
+      </div>
+
+      <!-- Live Heart Counter Pill -->
+      <div class="flex items-center gap-2 bg-gradient-to-r from-pink-500/20 to-purple-500/20 border border-pink-400/30 px-3.5 py-1.5 rounded-full text-xs font-medium text-pink-200">
+        <span class="animate-ping w-2 h-2 rounded-full bg-pink-500 inline-block"></span>
+        <span id="headerCounter">Insieme da ...</span>
+      </div>
+
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 pt-8 z-10 space-y-10">
+
+    <!-- Hero Section -->
+    <div class="text-center space-y-4 py-4 relative">
+      <div class="inline-flex items-center gap-2 bg-pink-500/10 border border-pink-400/30 text-pink-300 px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest shadow-sm">
+        <i class="fas fa-stars text-amber-400"></i> Il Portale Ufficiale di Alfo & Mary
+      </div>
+
+      <h1 class="font-serif text-4xl sm:text-6xl text-white font-bold leading-tight drop-shadow-md">
+        Tutti i Nostri Mondi <br class="hidden sm:inline" />in un Unico Posto ❤️
+      </h1>
+
+      <p class="max-w-xl mx-auto text-xs sm:text-sm text-pink-200/80 font-light leading-relaxed">
+        Benvenuta nel nostro universo digitale, Mary! Qui raccogliamo tutti i nostri siti, menu romantici, album fotografici ed esperienze create appositamente per noi.
+      </p>
+
+      <!-- Live Countdown Card -->
+      <div class="inline-flex flex-wrap justify-center items-center gap-4 bg-white/5 border border-white/10 rounded-2xl p-4 shadow-xl backdrop-blur-md mt-2">
+        <div class="text-center px-3">
+          <div id="liveDays" class="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-amber-300">0</div>
+          <div class="text-[10px] uppercase font-semibold tracking-wider text-pink-300/80">Giorni d'Amore</div>
+        </div>
+        <div class="h-8 w-px bg-pink-500/20"></div>
+        <div class="text-center px-3">
+          <div id="liveMonths" class="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-rose-400">0</div>
+          <div class="text-[10px] uppercase font-semibold tracking-wider text-pink-300/80">Mesi d'Amore</div>
+        </div>
+        <div class="h-8 w-px bg-pink-500/20"></div>
+        <div class="text-center px-3">
+          <div class="text-xs font-bold text-white mt-1">19 Marzo 2026</div>
+          <div class="text-[10px] uppercase font-semibold tracking-wider text-pink-300/80">Il Nostro Inizio</div>
+        </div>
+      </div>
+    </div>
+
+    <section class="glass-hub-card rounded-3xl p-6 sm:p-7 relative overflow-hidden">
+      <div class="absolute -top-12 -right-12 text-pink-500/10 text-9xl font-serif pointer-events-none select-none">
+        ✨
+      </div>
+
+      <div class="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="space-y-1.5 flex-1">
+          <div class="flex items-center gap-2 text-xs font-semibold uppercase text-amber-400 tracking-wider">
+            <i class="fas fa-sparkles"></i> Sorpresa del Giorno
+          </div>
+          <div id="quoteText" class="font-serif text-2xl sm:text-3xl text-white font-bold leading-snug">
+            "Amare è guardarsi dentro e scoprire di avere un intero universo da condividere."
+          </div>
+          <p id="quoteSubtext" class="text-xs text-pink-200/70">Un piccolo pensiero pensato da Alfo per te.</p>
+        </div>
+
+        <button onclick="generateRandomQuote()" class="w-full sm:w-auto flex items-center justify-center gap-2 bg-gradient-to-r from-pink-500 to-amber-500 hover:from-pink-600 hover:to-amber-600 text-white font-semibold text-xs px-5 py-3 rounded-2xl shadow-lg active:scale-95 transition-all flex-shrink-0">
+          <i class="fas fa-dice"></i>
+          <span>Nuova Frase</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-serif text-3xl sm:text-4xl text-white font-bold flex items-center gap-2">
+            <span>I Nostri Siti Speciali</span>
+            <span class="text-pink-400 text-2xl">✨</span>
+          </h2>
+          <p class="text-xs text-pink-200/70">Clicca sulle card per aprire direttamente i tuoi siti</p>
+        </div>
+
+        <!-- Add Website Button -->
+        <button onclick="openAddSiteModal()" class="flex items-center justify-center gap-2 bg-gradient-to-r from-pink-500 via-rose-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-semibold text-xs px-4 py-3 rounded-2xl shadow-md active:scale-95 transition-all">
+          <i class="fas fa-plus"></i>
+          <span>Aggiungi un Nuovo Sito Malf</span>
+        </button>
+      </div>
+
+      <!-- Dynamic Cards Grid Container -->
+      <div id="sitesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Rendered dynamically via JS -->
+      </div>
+    </section>
+
+    <div class="text-center py-6">
+      <button onclick="triggerStarShower()" class="inline-flex items-center gap-2 bg-gradient-to-r from-pink-500 via-purple-500 to-amber-500 text-white font-semibold px-7 py-3.5 rounded-full shadow-lg hover:shadow-2xl active:scale-95 transition-all border border-white/20">
+        <i class="fas fa-heart text-lg animate-bounce"></i>
+        <span>Pioggia di Stelle & Cuori per Mary!</span>
+      </button>
+    </div>
+
+  </main>
+
+  <footer class="mt-12 text-center text-xs text-pink-300/70 space-y-1.5 z-10 relative">
+    <p>Creato con infinito amore da <span class="font-semibold text-pink-400">Alfo</span> per la sua <span class="font-semibold text-amber-300">Mary</span></p>
+    <p class="text-[10px] text-pink-500/60">Malf Universe • Il Portale Ufficiale di Coppia</p>
+  </footer>
+
+  <div id="addSiteModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-gray-900 border border-pink-500/30 rounded-3xl p-6 w-full max-w-md shadow-2xl space-y-4 text-white">
+      <div class="flex items-center justify-between border-b border-pink-500/20 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🚀</span>
+          <h3 class="font-serif text-2xl font-bold text-pink-300">Aggiungi Nuovo Sito</h3>
+        </div>
+        <button onclick="closeAddSiteModal()" class="text-gray-400 hover:text-white p-1">
+          <i class="fas fa-times text-lg"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3.5 text-xs">
+        <div>
+          <label class="block font-semibold text-pink-200 mb-1">Titolo del Sito</label>
+          <input type="text" id="siteTitleInput" placeholder="es. Malf Viaggi" class="w-full px-3.5 py-2.5 bg-white/5 border border-pink-500/30 rounded-xl focus:ring-2 focus:ring-pink-400 focus:outline-none text-white text-sm" />
+        </div>
+
+        <div>
+          <label class="block font-semibold text-pink-200 mb-1">Indirizzo Web (URL)</label>
+          <input type="url" id="siteUrlInput" placeholder="es. https://malf-viaggi.netlify.app" class="w-full px-3.5 py-2.5 bg-white/5 border border-pink-500/30 rounded-xl focus:ring-2 focus:ring-pink-400 focus:outline-none text-white text-sm" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-pink-200 mb-1">Emoji / Icona</label>
+            <input type="text" id="siteEmojiInput" placeholder="es. ✈️, 🎬, 🎵" value="🌟" class="w-full px-3.5 py-2.5 bg-white/5 border border-pink-500/30 rounded-xl focus:ring-2 focus:ring-pink-400 focus:outline-none text-white text-sm" />
+          </div>
+          <div>
+            <label class="block font-semibold text-pink-200 mb-1">Tag / Categoria</label>
+            <input type="text" id="siteTagInput" placeholder="es. Progetto Speciale" value="Speciale" class="w-full px-3.5 py-2.5 bg-white/5 border border-pink-500/30 rounded-xl focus:ring-2 focus:ring-pink-400 focus:outline-none text-white text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-pink-200 mb-1">Breve Descrizione</label>
+          <textarea id="siteDescInput" rows="3" placeholder="Descrivi di cosa si tratta..." class="w-full p-3 bg-white/5 border border-pink-500/30 rounded-xl focus:ring-2 focus:ring-pink-400 focus:outline-none text-white text-sm"></textarea>
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeAddSiteModal()" class="flex-1 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-gray-300 font-semibold text-xs">Annulla</button>
+        <button onclick="saveNewSite()" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 text-white font-semibold text-xs shadow-lg">Salva Sito</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="deleteSiteModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-gray-900 border border-red-500/30 rounded-3xl p-6 w-full max-w-sm shadow-2xl space-y-4 text-center text-white">
+      <div class="w-12 h-12 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center mx-auto text-xl border border-red-500/30">
+        <i class="fas fa-trash-alt"></i>
+      </div>
+      <h3 id="deleteSiteModalTitle" class="font-serif text-2xl font-bold text-white">Rimuovere Sito?</h3>
+      <p id="deleteSiteModalMsg" class="text-xs text-pink-200/70">Sei sicuro di voler rimuovere questo collegamento dal portale?</p>
+
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeDeleteSiteModal()" class="flex-1 py-2.5 rounded-xl bg-white/10 text-gray-300 text-xs font-semibold">Annulla</button>
+        <button id="confirmDeleteSiteBtn" class="flex-1 py-2.5 rounded-xl bg-red-500 text-white text-xs font-semibold shadow-md">Rimuovi</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Start date of love: 19 March 2026
+    const startDate = new Date('2026-03-19');
+
+    // Default websites list
+    const defaultSites = [
+      {
+        id: 'site_album',
+        title: 'Malf Album',
+        emoji: '📸',
+        tag: "6 Mesi d'Amore",
+        tagColor: 'from-pink-500 to-rose-500',
+        url: '/album',
+        description: "L'album interattivo dei nostri ricordi, la dedica d'amore e i caroselli con i nostri viaggi a Trieste, Brescia e i cibi condivisi.",
+        isDefault: true
+      },
+      {
+        id: 'site_menu',
+        title: 'Malf Menu',
+        emoji: '🍽️',
+        tag: 'Ristorante Esclusivo',
+        tagColor: 'from-amber-400 to-orange-500',
+        url: '/menu',
+        description: 'Il menu personalizzato del nostro ristorante speciale a due, pensato per le nostre cene romantiche e momenti unici insieme.',
+        isDefault: true
+      }
+    ];
+
+		const romanticQuotes = [
+  			{
+    			quote: "Amare è guardarsi dentro e scoprire di avere un intero universo da condividere.",
+    			sub: "Dedicata a Mary con tutto il mio cuore ❤️"
+  			},
+  			{
+    			quote: "Ogni giorno vissuto con te è la mia avventura preferita.",
+    			sub: "Dai viaggi a Trieste fino a ogni cena insieme ✨"
+  			},
+  			{
+    			quote: "Sei mesi fa non sapevo cosa significasse amare davvero. Poi sei arrivata tu.",
+    			sub: "Alfo & Mary • 19 Marzo 2026 💖"
+  			},
+  			{
+    			quote: "Prossimo Appuntamento: Serata speciale con il nostro Malf Menu e le tue foto preferite!",
+    			sub: "Idea per la nostra prossima serata speciale 🍷"
+  			},
+  			{
+    			quote: "Insieme possiamo conquistare qualsiasi cosa e ridere di tutto.",
+    			sub: "Sempre più forti di prima 💪❤️"
+  			},
+  			{
+    			quote: "Scoprire Trieste e Brescia con te ha reso quelle città i posti più belli del mondo.",
+    			sub: "E questo è solo l'inizio dei nostri viaggi insieme 🗺️✨"
+  			},
+  			{
+    			quote: "Non importa dove andiamo o cosa mangiamo, basta che ci sia tu dall'altra parte del tavolo.",
+    			sub: "Dai cibi più strani alle nostre cene preferite 🍕🍝"
+  			},
+  			{
+    			quote: "Con te ho imparato a prendermi cura di un'altra persona senza riserve.",
+    			sub: "Sei la mia priorità e il mio posto sicuro 🏡❤️"
+  			},
+  			{
+    			quote: "Se potessi tornare indietro a quel giorno di marzo, ti sceglierei di nuovo altre mille volte.",
+    			sub: "19 Marzo 2026 • L'inizio della nostra storia 🌹"
+  			},
+  			{
+    			quote: "Ogni vostro sorriso nelle foto dell'Album racconta una felicità vera e sincera.",
+    			sub: "Malf Album • Custode dei nostri ricordi più belli 📸"
+  			},
+  			{
+    			quote: "I momenti difficili ci servono solo a ricordarci quanto siamo imbattibili quando siamo uniti.",
+    			sub: "Sempre mano nella mano 🤝❤️"
+  			},
+  			{
+    			quote: "Il regalo più bello di questi 6 mesi? Aver scoperto che la felicità ha il tuo nome.",
+    			sub: "Per la mia Mary, ogni singolo giorno 💌"
+  			},
+  			{
+    			quote: "Sei mesi volati via, ma con la sensazione bellissima di conoscerti da sempre.",
+    			sub: "Una vita intera ancora da vivere insieme ⏳✨"
+  			},
+  			{
+    			quote: "Hai portato nella mia vita una dolcezza e una serenità che non sapevo neanche di cercare.",
+    			sub: "Grazie di esistere Mary 🌸"
+  			},
+  			{
+    			quote: "Ogni risata condivisa con te è un ricordo che custodirò per sempre nel mio cuore.",
+    			sub: "E quante risate ci siamo fatti in questi mesi! 😂❤️"
+  			},
+  			{
+    			quote: "Non sono mai stato così felice di condividere tutto me stesso con un'altra persona.",
+    			sub: "Tu e io, la squadra migliore che potessi desiderare 🏆"
+			},
+  			{
+    			quote: "Da quel giorno di marzo ogni tramonto ha un colore diverso, perché lo guardo con te.",
+    			sub: "Insieme in ogni piccolo e grande momento 🌅"
+  			},
+  			{
+   		 	quote: "Stasera cosa si mangia? Apriamo il Malf Menu e lasciamoci ispirare!",
+    			sub: "Cucinare e mangiare insieme è la nostra arte preferita 👨‍🍳👩‍🍳"
+  			},
+  			{
+    			quote: "Sei mesi d'amore, infiniti momenti felici e un futuro intero da scrivere insieme.",
+    			sub: "Mary, ti amo con tutto me stesso • Alfo ❤️"
+  			}
+		];
+
+
+    let userSites = [];
+    let siteToDeleteId = null;
+
+    function updateRelationshipTimer() {
+      const today = new Date();
+      
+      // Calculate Days difference
+      const diffTime = Math.abs(today - startDate);
+      const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+      // Calculate Months difference
+      let months = (today.getFullYear() - startDate.getFullYear()) * 12;
+      months -= startDate.getMonth();
+      months += today.getMonth();
+      if (today.getDate() < startDate.getDate()) {
+        months--;
+      }
+      months = Math.max(1, months);
+
+      // DOM Updates
+      document.getElementById('liveDays').innerText = diffDays;
+      document.getElementById('liveMonths').innerText = months;
+      document.getElementById('headerCounter').innerText = `Insieme da ${diffDays} Giorni (${months} Mesi)`;
+    }
+
+    function generateRandomQuote() {
+      const randomIndex = Math.floor(Math.random() * romanticQuotes.length);
+      const selected = romanticQuotes[randomIndex];
+      
+      const quoteEl = document.getElementById('quoteText');
+      const subEl = document.getElementById('quoteSubtext');
+
+      quoteEl.style.opacity = '0';
+      subEl.style.opacity = '0';
+
+      setTimeout(() => {
+        quoteEl.innerText = `"${selected.quote}"`;
+        subEl.innerText = selected.sub;
+        quoteEl.style.opacity = '1';
+        subEl.style.opacity = '1';
+      }, 200);
+    }
+
+    function createBackgroundParticles() {
+      const container = document.getElementById('particlesContainer');
+      const particles = ['❤️', '✨', '💖', '⭐', '🌸', '💫'];
+
+      setInterval(() => {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.innerText = particles[Math.floor(Math.random() * particles.length)];
+        p.style.left = Math.random() * 100 + 'vw';
+        p.style.fontSize = (Math.random() * 14 + 12) + 'px';
+        p.style.animationDuration = (Math.random() * 4 + 6) + 's';
+        container.appendChild(p);
+
+        setTimeout(() => p.remove(), 9000);
+      }, 650);
+    }
+
+    function triggerStarShower() {
+      const container = document.getElementById('particlesContainer');
+      for (let i = 0; i < 40; i++) {
+        setTimeout(() => {
+          const p = document.createElement('div');
+          p.className = 'particle';
+          p.innerText = ['❤️', '💖', '✨', '🌟', '💫', '🌹'][Math.floor(Math.random() * 6)];
+          p.style.left = Math.random() * 100 + 'vw';
+          p.style.fontSize = (Math.random() * 20 + 16) + 'px';
+          p.style.animationDuration = (Math.random() * 2.5 + 3) + 's';
+          container.appendChild(p);
+          setTimeout(() => p.remove(), 5500);
+        }, i * 80);
+      }
+    }
+
+    function loadSavedSites() {
+      try {
+        const saved = localStorage.getItem('malf_universe_user_sites');
+        if (saved) {
+          userSites = JSON.parse(saved);
+        } else {
+          userSites = [];
+        }
+      } catch (e) {
+        console.warn("LocalStorage unavailable:", e);
+        userSites = [];
+      }
+    }
+
+    function saveUserSitesToStorage() {
+      try {
+        localStorage.setItem('malf_universe_user_sites', JSON.stringify(userSites));
+      } catch (e) {
+        console.warn("Could not save to LocalStorage:", e);
+      }
+    }
+
+    function renderSiteCards() {
+      const grid = document.getElementById('sitesGrid');
+      grid.innerHTML = '';
+
+      const allSites = [...defaultSites, ...userSites];
+
+      allSites.forEach((site) => {
+        const card = document.createElement('div');
+        card.className = 'glass-hub-card rounded-3xl p-6 flex flex-col justify-between relative group';
+
+        const tagGradient = site.tagColor || 'from-pink-500 to-rose-500';
+
+        card.innerHTML = `
+          <div class="space-y-4">
+            <!-- Header Row -->
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-2xl shadow-inner">
+                  ${site.emoji || '🌟'}
+                </div>
+                <div>
+                  <h3 class="font-serif text-2xl font-bold text-white group-hover:text-pink-300 transition-colors">${site.title}</h3>
+                  <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider text-white bg-gradient-to-r ${tagGradient} shadow-sm">
+                    ${site.tag || 'Speciale'}
+                  </span>
+                </div>
+              </div>
+
+              ${!site.isDefault ? `
+                <button onclick="promptDeleteSite('${site.id}')" class="text-gray-400 hover:text-red-400 p-2 text-sm transition-colors" title="Rimuovi sito">
+                  <i class="fas fa-trash-alt"></i>
+                </button>
+              ` : ''}
+            </div>
+
+            <!-- Description -->
+            <p class="text-xs text-pink-100/80 leading-relaxed font-normal">
+              ${site.description}
+            </p>
+          </div>
+
+          <!-- Action Button Footer -->
+          <div class="pt-5 mt-4 border-t border-white/10 flex items-center justify-between gap-3">
+            <span class="text-[11px] text-pink-300/60 truncate max-w-[180px]">
+              ${site.url.replace('https://', '')}
+            </span>
+
+            <a href="${site.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-amber-500 hover:from-pink-600 hover:to-amber-600 text-white font-semibold text-xs shadow-md hover:shadow-xl active:scale-95 transition-all">
+              <span>Apri Sito</span>
+              <i class="fas fa-external-link-alt text-[10px]"></i>
+            </a>
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    function openAddSiteModal() {
+      document.getElementById('addSiteModal').classList.remove('hidden');
+    }
+
+    function closeAddSiteModal() {
+      document.getElementById('addSiteModal').classList.add('hidden');
+      document.getElementById('siteTitleInput').value = '';
+      document.getElementById('siteUrlInput').value = '';
+      document.getElementById('siteDescInput').value = '';
+    }
+
+    function saveNewSite() {
+      const title = document.getElementById('siteTitleInput').value.trim();
+      let url = document.getElementById('siteUrlInput').value.trim();
+      const emoji = document.getElementById('siteEmojiInput').value.trim() || '🌟';
+      const tag = document.getElementById('siteTagInput').value.trim() || 'Speciale';
+      const desc = document.getElementById('siteDescInput').value.trim() || 'Un altro progetto speciale per la nostra storia d\'amore ❤️';
+
+      if (!title || !url) return;
+
+      if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        url = 'https://' + url;
+      }
+
+      const newSite = {
+        id: 'user_site_' + Date.now(),
+        title: title,
+        url: url,
+        emoji: emoji,
+        tag: tag,
+        tagColor: 'from-purple-500 to-pink-500',
+        description: desc,
+        isDefault: false
+      };
+
+      userSites.push(newSite);
+      saveUserSitesToStorage();
+      renderSiteCards();
+      closeAddSiteModal();
+    }
+
+    function promptDeleteSite(siteId) {
+      siteToDeleteId = siteId;
+      document.getElementById('deleteSiteModal').classList.remove('hidden');
+    }
+
+    function closeDeleteSiteModal() {
+      siteToDeleteId = null;
+      document.getElementById('deleteSiteModal').classList.add('hidden');
+    }
+
+    document.getElementById('confirmDeleteSiteBtn').addEventListener('click', () => {
+      if (siteToDeleteId) {
+        userSites = userSites.filter(s => s.id !== siteToDeleteId);
+        saveUserSitesToStorage();
+        renderSiteCards();
+      }
+      closeDeleteSiteModal();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateRelationshipTimer();
+      createBackgroundParticles();
+      loadSavedSites();
+      renderSiteCards();
+    });
+  </script>
+</body>
+</html>
