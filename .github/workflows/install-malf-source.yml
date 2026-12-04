@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "source/MALF-vercel-ready.zip"
+      - "MALF-vercel-ready.zip"
   workflow_dispatch:
 permissions:
   contents: write
@@ -17,16 +17,15 @@ jobs:
       - name: Extract project source
         run: |
           set -euo pipefail
-          if [ ! -f source/MALF-vercel-ready.zip ]; then
-            echo "Upload source/MALF-vercel-ready.zip first."
+          if [ ! -f MALF-vercel-ready.zip ]; then
+            echo "Upload MALF-vercel-ready.zip to the repository root first."
             exit 1
           fi
           mkdir -p /tmp/malf-bundle
-          unzip -q source/MALF-vercel-ready.zip -d /tmp/malf-bundle
+          unzip -q MALF-vercel-ready.zip -d /tmp/malf-bundle
           test -d /tmp/malf-bundle/site
           cp -a /tmp/malf-bundle/site/. .
-          rm -f source/MALF-vercel-ready.zip
-          rmdir source 2>/dev/null || true
+          rm -f MALF-vercel-ready.zip
       - name: Commit extracted source
         run: |
           set -euo pipefail
