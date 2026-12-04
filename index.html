@@ -25,7 +25,7 @@
 .loading{position:absolute;z-index:10;inset:0;display:grid;place-items:center;background:#171315;transition:opacity .6s ease,visibility .6s}.loading.done{opacity:0;visibility:hidden}.loading-inner{text-align:center}.loading-logo{font:500 34px 'Cormorant Garamond',serif;letter-spacing:.3em;color:var(--ivory)}.loading-line{width:110px;height:1px;background:rgba(197,167,125,.2);margin:18px auto;overflow:hidden}.loading-line:after{content:'';display:block;width:40%;height:100%;background:var(--gold);animation:load 1.2s ease-in-out infinite}.loading small{font-size:8px;letter-spacing:.24em;color:var(--gold);text-transform:uppercase}
 .fallback{position:absolute;z-index:12;inset:0;display:none;place-items:center;padding:28px;background:radial-gradient(ellipse at 50% 35%,#463039,#171315 75%)}.fallback.show{display:grid}.fallback-inner{max-width:430px;text-align:center}.fallback h2{font:500 42px 'Cormorant Garamond',serif;margin:10px}.fallback p{color:var(--muted);font-size:12px;line-height:1.8}.fallback-links{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:20px}.fallback-links a{border:1px solid var(--gold);border-radius:999px;padding:12px 18px;text-decoration:none;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}@keyframes load{from{transform:translateX(-120%)}to{transform:translateX(300%)}}
-@media(max-width:700px){.topbar{padding:16px 18px}.brand-word{font-size:20px}.brand-mark{width:35px;height:35px}.intro{top:90px;left:22px;max-width:220px}.intro h1{font-size:48px}.intro p{font-size:10px;max-width:205px}.bottom{padding:14px 14px max(16px,env(safe-area-inset-bottom));align-items:center;flex-direction:column;gap:10px}.destinations{width:100%;justify-content:center}.destination{min-width:0;flex:1;padding:10px 11px;gap:8px}.destination .symbol{width:29px;height:29px}.destination strong{font-size:14px}.destination small{font-size:7px}.footnote{display:none}.scene-hint{bottom:94px;font-size:8px}.info-card{top:48%}}
+@media(max-width:700px){.topbar{padding:16px 18px}.brand-word{font-size:20px}.brand-mark{width:35px;height:35px}.intro{top:90px;left:22px;max-width:220px}.intro h1{font-size:48px}.intro p{font-size:10px;max-width:205px}.bottom{padding:14px 14px max(16px,env(safe-area-inset-bottom));align-items:center;flex-direction:column;gap:10px}.destinations{width:100%;justify-content:center}.destination{min-width:0;flex:1;padding:10px 11px;gap:8px}.destination .symbol{width:29px;height:29px}.destination strong{font-size:14px}.destination small{font-size:7px}.footnote{display:none}.scene-hint{bottom:94px;font-size:8px}}
 @media(max-height:650px) and (min-width:701px){.intro{top:100px}.intro h1{font-size:52px}.bottom{padding-bottom:12px}.scene-hint{bottom:78px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 body,.app,.intro,.scene-hint,.bottom,.brand,.destination,#world{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}img,canvas{-webkit-user-drag:none}canvas{outline:none}</style>
@@ -67,6 +67,25 @@ function building(parent,type,x,z){const g=new THREE.Group();g.position.set(x,0,
   // Small rooftop details make the two destinations legible from the rotating view.
   if(isStudio){const cameraBody=box(g,'camera prop',[.55,2.02,-.35],[.42,.24,.24],material('#34343a'));cylinder(g,[.55,2.02,-.49],.11,.11,.08,material('#c5a77d'),12).rotation.x=Math.PI/2;}
   else{for(let i=0;i<3;i++){const table=cylinder(g,[.98+i*.15,.35,1.05],.17,.17,.07,material('#d4b68f'),12);cylinder(g,[.98+i*.15,.18,1.05],.035,.035,.28,material('#57443c'),8);}}
+  // Crafted classical storefront: warm timber framing, stone plinth and deep-set display windows.
+  const timber=material('#765044'),stone=material('#e5d8c5'),glass=material('#8fa9a2',.2,.08),brass=material('#c5a77d',.38,.55);
+  box(g,'stone plinth',[0,.22,.79],[1.98,.16,.12],stone);
+  box(g,'upper cornice',[0,1.72,.79],[2.08,.12,.16],timber);
+  box(g,'lower cornice',[0,.36,.79],[2.02,.07,.13],timber);
+  for(const x of [-.91,.91]){box(g,'timber pilaster',[x,.99,.79],[.095,1.28,.14],timber);box(g,'capital',[x,1.62,.8],[.17,.09,.18],brass);}
+  for(const x of [-.48,.48]){
+    box(g,'display glazing',[x,1.08,.777],[.55,.62,.045],glass);
+    for(const dx of [-.29,.29])box(g,'window jamb',[x+dx,1.08,.81],[.045,.72,.07],stone);
+    for(const y of [.72,1.44])box(g,'window rail',[x,y,.81],[.62,.045,.07],stone);
+    box(g,'window mullion',[x,1.08,.825],[.035,.62,.075],timber);
+    box(g,'window sill',[x,.68,.85],[.7,.075,.2],brass);
+  }
+  box(g,'entrance door surround',[.0,.76,.81],[.48,1.08,.12],stone);
+  box(g,'entrance door',[.0,.75,.89],[.34,.94,.06],timber);
+  box(g,'door inset',[0,.79,.927],[.22,.63,.018],material('#9b6b4c'));
+  cylinder(g,[.12,.76,.97],.025,.025,.025,brass,8);
+  box(g,'signboard',[0,1.91,.78],[1.05,.2,.1],timber);
+  box(g,'signboard inset',[0,1.91,.84],[.91,.11,.025],brass);
   const hit=box(g,'hitbox',[0,1.2,0],[2.35,2.8,2],new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),{cast:false});hit.userData.destination=type;hit.userData.selectable=true;clickable.push(hit);
   return g;
 }
