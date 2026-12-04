@@ -119,6 +119,24 @@ input,textarea{background:#211a1e!important;color:#f3ede5!important;border-color
 .malf-shared-nav .active{color:#c5a77d}
 @media(max-width:420px){.malf-shared-nav{min-height:56px;padding-inline:10px}.malf-shared-nav .links{gap:9px}.malf-shared-nav a{font-size:8px;letter-spacing:.06em}.malf-shared-nav .brand{font-size:16px}}
 </style>
+
+<style id="malf-premium-system">
+:root{--malf-ink:#171315;--malf-ivory:#f3ede5;--malf-wine:#641f32;--malf-gold:#c5a77d;--malf-line:rgba(197,167,125,.28);color-scheme:dark}
+body{background:radial-gradient(ellipse at 82% 0%,rgba(100,31,50,.34),transparent 42%),linear-gradient(145deg,#171315,#21191d 58%,#171315)!important;color:var(--malf-ivory)!important;font-family:Manrope,system-ui,sans-serif!important}
+h1,h2,h3,.font-serif{font-family:'Cormorant Garamond',Georgia,serif!important}
+.glass-card{background:linear-gradient(145deg,rgba(100,31,50,.34),rgba(255,255,255,.035))!important;border:1px solid var(--malf-line)!important;border-radius:28px!important;box-shadow:0 18px 48px rgba(0,0,0,.32)!important}
+.glass-header{background:rgba(23,19,21,.94)!important;border-bottom:1px solid var(--malf-line)!important}
+.malf-shared-nav{border-radius:0 0 22px 22px;box-shadow:0 12px 35px rgba(0,0,0,.2)}
+[class*="text-pink-"],[class*="text-rose-"]{color:var(--malf-gold)!important}
+[class*="border-pink-"],[class*="border-rose-"]{border-color:var(--malf-line)!important}
+[class*="bg-gradient-to-r"]{background-image:linear-gradient(135deg,rgba(100,31,50,.7),rgba(197,167,125,.18))!important}
+button{border-radius:999px!important;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .4s,background .35s!important}
+button:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.28)}button:active{transform:scale(.96)}
+input,textarea{background:#211a1e!important;color:#f3ede5!important;border-color:var(--malf-line)!important;border-radius:14px!important}
+.relative.overflow-hidden.rounded-2xl{border-radius:22px!important;border:1px solid var(--malf-line)}
+:focus-visible{outline:2px solid #c5a77d!important;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
 </head>
 <body class="min-h-full flex flex-col relative overflow-x-hidden pb-12">
 <nav class="malf-shared-nav" aria-label="Navigazione MALF"><a class="brand" href="/" aria-label="Torna a MALF"><span class="mark">M·A</span><span>MALF</span></a><div class="links"><a href="/">Universo</a><a href="/album" class="active" aria-current="page">Album</a><a href="/menu/">Menù</a></div></nav>
