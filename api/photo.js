@@ -33,4 +33,6 @@ async function handler(request) {
   }
 }
 
-export const GET = handler;\nexport const PUT = handler;\nexport const DELETE = handler;\n
+export const GET = handler;
+export const PUT = handler;
+export const DELETE = handler;
