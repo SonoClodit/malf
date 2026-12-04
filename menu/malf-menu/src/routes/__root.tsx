@@ -123,6 +123,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <body>
         {children}
         <Scripts />
+        <script type="module" src="/menu/assets/index-Cpx3GXvW.js"></script>
       </body>
     </html>
   );
