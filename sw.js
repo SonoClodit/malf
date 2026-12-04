@@ -1,4 +1,4 @@
-const SHELL_CACHE='malf-shell-v3';
+const SHELL_CACHE='malf-shell-v4';
 const DATA_CACHE='malf-data-v1';
 const SHELL=['/','/album','/menu/','/manifest.webmanifest','/favicon.svg','/icon-180.png','/icon-192.png','/icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(SHELL_CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
@@ -29,6 +29,6 @@ self.addEventListener('fetch',event=>{
     return;
   }
   if(request.mode==='navigate'){
-    event.respondWith(networkFirst(request,SHELL_CACHE).catch(()=>caches.match(request).then(response=>response||caches.match('/'))));
+    event.respondWith((async()=>{const cache=await caches.open(SHELL_CACHE);const cached=await cache.match(request)||await cache.match('/');const update=fetch(request).then(response=>{if(response&&response.ok)cache.put(request,response.clone());return response;}).catch(()=>null);if(cached){event.waitUntil(update);return cached;}const fresh=await update;return fresh||new Response('MALF temporarily unavailable',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});})());
   }
 });
