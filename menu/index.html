@@ -125,6 +125,8 @@
   function renderOrder(){
     const {lines,count,total}=summary();const content=$("order-content");content.innerHTML="";
     $("cart-bar").hidden=count===0;
+    $("cart-count").textContent=String(count)+" "+(count===1?"elemento selezionato":"elementi selezionati");
+    $("cart-total").textContent="💋 "+kiss(total);
     if(count===0){const empty=document.createElement("p");empty.className="empty";empty.textContent="La tua selezione è ancora vuota. Scegli qualcosa che ti faccia sorridere. ♡";content.append(empty);return;}
     const list=document.createElement("ul");list.className="order-list";
     lines.forEach(({dish,qty})=>{
