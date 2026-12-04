@@ -42,7 +42,19 @@ export default {
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      const normalized = await normalizeCatastrophicSsrResponse(response);
+      const contentType = normalized.headers.get("content-type") ?? "";
+      if (!contentType.includes("text/html")) return normalized;
+      const html = await normalized.text();
+      const tags = [...html.matchAll(/<link\b[^>]*>/gi)].map((m) => m[0]);
+      const entryTag = tags.find((tag) => /rel=["']modulepreload["']/i.test(tag) && /href=["'][^"']*index-[^"']+\.js["']/i.test(tag));
+      const entry = entryTag?.match(/href=["']([^"']+)["']/i)?.[1];
+      if (!entry || /<script\b[^>]*type=["']module["']/i.test(html)) return new Response(html, { status: normalized.status, headers: normalized.headers });
+      const tag = String.fromCharCode(60) + 'script type="module" src="' + entry + '"' + String.fromCharCode(62) + String.fromCharCode(60) + '/script' + String.fromCharCode(62);
+      const output = html.replace(/<\/body>/i, tag + '</body>');
+      const headers = new Headers(normalized.headers);
+      headers.delete('content-length'); headers.delete('content-encoding'); headers.delete('etag');
+      return new Response(output, { status: normalized.status, headers });
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {
