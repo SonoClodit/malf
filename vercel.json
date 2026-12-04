@@ -1,18 +1,17 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
+  "redirects": [
+    {
+      "source": "/menu",
+      "destination": "/menu/",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/album",
       "destination": "/album/index.html"
-    },
-    {
-      "source": "/menu",
-      "destination": "https://malf-menu.vercel.app/menu"
-    },
-    {
-      "source": "/menu/:path*",
-      "destination": "https://malf-menu.vercel.app/menu/:path*"
     }
   ]
 }

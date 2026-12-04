@@ -1,0 +1,17 @@
+{
+  "name": "MALF",
+  "short_name": "MALF",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#171315",
+  "theme_color": "#171315",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

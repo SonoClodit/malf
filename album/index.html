@@ -94,8 +94,19 @@
       transform: scale(1.15);
     }
   </style>
+
+<style id="malf-shared-nav-style">
+.malf-shared-nav{position:sticky;top:0;z-index:9999;min-height:60px;padding:9px clamp(12px,4vw,32px);display:flex;align-items:center;justify-content:space-between;gap:14px;background:#171315;border-bottom:1px solid rgba(197,167,125,.38);color:#f3ede5;font-family:Manrope,system-ui,sans-serif}
+.malf-shared-nav a{color:#eadfd5;text-decoration:none;font:700 9px Manrope,system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase}
+.malf-shared-nav .brand{display:flex;align-items:center;gap:10px;font:600 18px Georgia,serif;letter-spacing:.18em}
+.malf-shared-nav .mark{width:34px;height:34px;display:grid;place-items:center;border:1px solid #c5a77d;border-radius:50%;color:#c5a77d;font:12px system-ui}
+.malf-shared-nav .links{display:flex;gap:clamp(12px,3vw,26px)}
+.malf-shared-nav .active{color:#c5a77d}
+@media(max-width:420px){.malf-shared-nav{min-height:56px;padding-inline:10px}.malf-shared-nav .links{gap:9px}.malf-shared-nav a{font-size:8px;letter-spacing:.06em}.malf-shared-nav .brand{font-size:16px}}
+</style>
 </head>
 <body class="min-h-full flex flex-col relative overflow-x-hidden pb-12">
+<nav class="malf-shared-nav" aria-label="Navigazione MALF"><a class="brand" href="/" aria-label="Torna a MALF"><span class="mark">M·A</span><span>MALF</span></a><div class="links"><a href="/">Universo</a><a href="/album" class="active" aria-current="page">Album</a><a href="/menu/">Menù</a></div></nav>
 
   <div id="heartsContainer" class="fixed inset-0 pointer-events-none z-0 overflow-hidden"></div>
 
