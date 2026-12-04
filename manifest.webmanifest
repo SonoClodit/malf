@@ -1,9 +1,16 @@
 {
-  "name": "MALF",
+  "id": "/",
+  "name": "MALF — Il nostro universo",
   "short_name": "MALF",
+  "description": "Il nostro universo, i ricordi e le esperienze da vivere insieme.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
   "background_color": "#171315",
   "theme_color": "#171315",
   "icons": [
@@ -12,6 +19,32 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Apri Album",
+      "short_name": "Album",
+      "url": "/album",
+      "icons": [
+        {
+          "src": "/favicon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Apri Menù",
+      "short_name": "Menù",
+      "url": "/menu/",
+      "icons": [
+        {
+          "src": "/favicon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
     }
   ]
 }
