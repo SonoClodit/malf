@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 const safeKey = (room, id) => createHash('sha256').update(`${room}:${id}`).digest('hex');
 
-export default async function handler(request) {
+async function handler(request) {
   const url = new URL(request.url, 'https://malf.local');
   const room = (url.searchParams.get('room') || '').trim();
   const id = (url.searchParams.get('id') || '').trim();
@@ -32,3 +32,5 @@ export default async function handler(request) {
     return json({ error: 'Errore temporaneo del servizio foto' }, 500);
   }
 }
+
+export const GET = handler;\nexport const PUT = handler;\nexport const DELETE = handler;\n
