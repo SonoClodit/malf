@@ -143,7 +143,7 @@ const ALL_DISHES: Record<string, Dish> = Object.fromEntries(
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="font-[family-name:'Playfair_Display'] text-2xl font-bold tracking-widest uppercase text-primary text-center mb-6">
+    <h3 className="font-[family-name:'Cormorant_Garamond'] text-2xl font-bold tracking-widest uppercase text-primary text-center mb-6">
       {children}
     </h3>
   );
@@ -243,7 +243,7 @@ function DishRow({
       }`}
     >
       <div className="flex-1">
-        <h4 className="font-[family-name:'Playfair_Display'] text-xl font-semibold tracking-wide text-foreground">
+        <h4 className="font-[family-name:'Cormorant_Garamond'] text-xl font-semibold tracking-wide text-foreground">
           {dish.name}
         </h4>
         {dish.description && (
@@ -365,10 +365,10 @@ function Index() {
             <span aria-hidden="true" className="absolute -top-2 -right-2 text-3xl heartbeat">💖</span>
             <span aria-hidden="true" className="absolute -bottom-2 -left-2 text-2xl heartbeat" style={{ animationDelay: "0.6s" }}>🌹</span>
           </div>
-          <h1 className="font-[family-name:'Playfair_Display'] text-5xl md:text-6xl font-bold tracking-tight text-primary mb-3">
+          <h1 className="font-[family-name:'Cormorant_Garamond'] text-5xl md:text-6xl font-bold tracking-tight text-primary mb-3">
             Malf
           </h1>
-          <p className="font-[family-name:'Playfair_Display'] text-lg md:text-xl italic tracking-wide text-muted-foreground">
+          <p className="font-[family-name:'Cormorant_Garamond'] text-lg md:text-xl italic tracking-wide text-muted-foreground">
             Solo per Te
           </p>
           <p className="mt-4 text-base text-muted-foreground">
@@ -454,7 +454,7 @@ function Index() {
                 {lines.map(({ dish, qty, subtotal }) => (
                   <li key={dish.id} className="flex items-start justify-between gap-3 py-3">
                     <div className="flex-1">
-                      <p className="font-[family-name:'Playfair_Display'] text-lg text-foreground">
+                      <p className="font-[family-name:'Cormorant_Garamond'] text-lg text-foreground">
                         {qty > 1 ? `${qty}× ` : ""}{dish.name}
                       </p>
                     </div>
@@ -475,7 +475,7 @@ function Index() {
                 ))}
               </ul>
               <div className="mt-5 pt-5 border-t border-border flex items-center justify-between">
-                <span className="font-[family-name:'Playfair_Display'] text-xl uppercase tracking-widest text-foreground">
+                <span className="font-[family-name:'Cormorant_Garamond'] text-xl uppercase tracking-widest text-foreground">
                   Totale
                 </span>
                 <span className="text-2xl font-bold text-primary">
@@ -500,7 +500,7 @@ function Index() {
                   window.location.href = mailto;
                   setOrdered(true);
                 }}
-                className="mt-6 w-full bg-primary text-primary-foreground font-[family-name:'Playfair_Display'] uppercase tracking-widest text-lg py-4 rounded-lg shadow-lg hover:opacity-90 active:scale-[0.99] transition"
+                className="mt-6 w-full bg-primary text-primary-foreground font-[family-name:'Cormorant_Garamond'] uppercase tracking-widest text-lg py-4 rounded-lg shadow-lg hover:opacity-90 active:scale-[0.99] transition"
               >
                 Ordina ora
               </button>
@@ -571,7 +571,7 @@ function Index() {
                 e.preventDefault();
                 document.getElementById("riepilogo")?.scrollIntoView({ behavior: "smooth", block: "start" });
               }}
-              className="bg-primary text-primary-foreground font-[family-name:'Playfair_Display'] uppercase tracking-widest text-sm md:text-base px-5 py-3 rounded-lg shadow hover:opacity-90 active:scale-[0.99] transition"
+              className="bg-primary text-primary-foreground font-[family-name:'Cormorant_Garamond'] uppercase tracking-widest text-sm md:text-base px-5 py-3 rounded-lg shadow hover:opacity-90 active:scale-[0.99] transition"
             >
               Vedi ordine
             </a>
