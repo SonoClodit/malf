@@ -56,7 +56,7 @@ export function NYCBuildingScene({ onEnter, night, activeRoom }: { onEnter: (roo
         <pointLight position={[-2, 2, 4]} color="#e9ad78" intensity={night ? 3.5 : 2.2} distance={12} />
         {night && <Stars radius={80} depth={35} count={620} factor={3} fade speed={0.35} />}
         <Suspense fallback={null}><NYCBuildingModel onEnter={onEnter} night={night} activeRoom={activeRoom} /></Suspense>
-        <Environment preset="city" />
+        <Suspense fallback={null}><Environment preset="city" /></Suspense>
         <CameraRig activeRoom={activeRoom} />
       </Canvas>
     </div>

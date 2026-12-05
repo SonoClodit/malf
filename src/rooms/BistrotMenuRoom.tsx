@@ -2,7 +2,28 @@ import { useMemo, useState } from 'react';
 import { Plus, Minus, ShoppingBag, ChevronRight, X } from 'lucide-react';
 import { MENU, type Dish } from '../data/menu';
 
-const gallery = [1, 2, 3, 4, 5, 6];
+const ROMANCE_ICONS = ["💖", "🌹", "💕", "🌸", "💗", "🌷", "💘", "🌺", "❤️", "🌼"];
+const gallery = [
+  { id: 1, shape: 'frame-heart', rotate: '-3deg' },
+  { id: 2, shape: 'frame-circle', rotate: '2deg' },
+  { id: 3, shape: 'frame-blob', rotate: '-2deg' },
+  { id: 4, shape: 'frame-heart', rotate: '3deg' },
+  { id: 5, shape: 'frame-arch', rotate: '-2deg' },
+  { id: 6, shape: 'frame-hexagon', rotate: '2deg' },
+];
+
+function FloatingRomance() {
+  const items = Array.from({ length: 22 }, (_, i) => {
+    const icon = ROMANCE_ICONS[i % ROMANCE_ICONS.length];
+    const left = `${(i * 4.7) % 100}%`;
+    const delay = `${(i * 0.8) % 14}s`;
+    const duration = `${12 + ((i * 1.3) % 10)}s`;
+    const size = `${1 + ((i * 0.17) % 1.4)}rem`;
+    const drift = `${((i % 5) - 2) * 30}px`;
+    return <span key={i} aria-hidden="true" style={{ ['--left' as string]: left, ['--delay' as string]: delay, ['--duration' as string]: duration, ['--size' as string]: size, ['--drift' as string]: drift }}>{icon}</span>;
+  });
+  return <div className="floating-romance" aria-hidden="true">{items}</div>;
+}
 
 export function BistrotMenuRoom() {
   const [cart, setCart] = useState<Record<string, number>>({});
@@ -27,8 +48,9 @@ export function BistrotMenuRoom() {
   const toggle = (id: string) => setQty(id, cart[id] ? 0 : 1);
   const addCustom = () => {
     const name = newName.trim();
-    const price = Math.floor(Number(newPrice));
-    if (!name || newPrice === '' || !Number.isFinite(price) || price < 0) return;
+    const rawPrice = Number(newPrice);
+    if (!name || newPrice === '' || Number.isNaN(rawPrice)) return;
+    const price = Math.max(0, Math.floor(rawPrice));
     const id = `custom-${Date.now()}`;
     const dish: Dish = { id, name, price, ...(price === 0 ? { freeLabel: 'Gratis' } : {}) };
     setCustomDishes((current) => [...current, dish]);
@@ -54,17 +76,20 @@ export function BistrotMenuRoom() {
   };
 
   return (
-    <div className="room-scroll">
-      <header className="bistro-hero">
-        <img src="/media/hands.jpeg" alt="Le nostre mani intrecciate" />
-        <div><span className="eyebrow">MALF · FOOD & MOMENTS</span><h1>La nostra <em>tavola.</em></h1><p>Una serata speciale preparata con amore.</p></div>
+    <div className="room-scroll bistro-room">
+      <FloatingRomance />
+      <header className="bistro-hero soft-fade-in">
+        <div className="bistro-hero-image"><img src="/media/hands.jpeg" alt="Le nostre mani intrecciate con i tatuaggi a forma di cuore" /><span className="heartbeat">💖</span><span className="heartbeat rose">🌹</span></div>
+        <div className="bistro-hero-copy"><span className="eyebrow">MALF · FOOD & MOMENTS</span><h1>Malf</h1><p className="bistro-hero-sub">Solo per Te</p><p>Una serata speciale preparata con amore.</p><span className="bistro-table-title">La nostra tavola.</span></div>
       </header>
       <section className="bistro-gallery">
-        <div className="section-kicker">PICCOLI MOMENTI <span>LA NOSTRA GALLERIA</span></div>
-        <div className="bistro-gallery-track">{gallery.map((number) => <img key={number} src={`/media/p${number}.jpeg`} alt={`Ricordo MALF ${number}`} loading="lazy" />)}</div>
+        <div className="bistro-gallery-heading"><h2>Noi Due</h2><p>Qualche ricordo, incorniciato nel cuore.</p></div>
+        <div className="bistro-gallery-track">{gallery.map((photo) => <div className="photo-frame-wrapper" key={photo.id} style={{ transform: `rotate(${photo.rotate})` }}><div className={`photo-frame ${photo.shape}`}><img src={`/media/p${photo.id}.jpeg`} alt={`Noi due – ricordo ${photo.id}`} loading="lazy" /></div></div>)}</div>
+        <div className="bistro-gallery-heart heartbeat">💖</div>
       </section>
       <nav className="category-strip" aria-label="Categorie del menu">{MENU.map((section) => <a key={section.title} href={`#menu-${encodeURIComponent(section.title)}`}>{section.title}</a>)}</nav>
-      {MENU.map((section) => <section className="menu-section" id={`menu-${section.title}`} key={section.title}>
+      {MENU.map((section, sectionIndex) => <div key={section.title}>
+        <section className="menu-section" id={`menu-${section.title}`}>
         <h2>{section.title}</h2>
         <div className="dish-grid">{section.items.map((dish) => {
           const qty = cart[dish.id] || 0;
@@ -75,7 +100,9 @@ export function BistrotMenuRoom() {
             </div>
           </article>;
         })}</div>
-      </section>)}
+        </section>
+        {sectionIndex < MENU.length - 1 && <div className="menu-separator" aria-hidden="true">❧</div>}
+      </div>)}
       <section className="custom-dish-panel"><span className="eyebrow">FUORI MENÙ</span><h2>Aggiungi un piatto al volo</h2>
         <div className="custom-dish-row"><input value={newName} onChange={(event) => setNewName(event.target.value)} placeholder="Nome del piatto" aria-label="Nome del piatto" /><input type="number" min="0" step="1" value={newPrice} onChange={(event) => setNewPrice(event.target.value)} placeholder="Baci 💋" aria-label="Prezzo in baci" /><button onClick={addCustom} disabled={!newName.trim() || newPrice === ''}>Aggiungi</button></div>
       </section>
@@ -83,7 +110,7 @@ export function BistrotMenuRoom() {
         {!lines.length ? <p className="empty-state">Scegli qualcosa dal menù per comporre la serata.</p> : lines.map(({ dish, qty }) => <div className="summary-line" key={dish.id}><span>{qty > 1 ? `${qty}× ` : ''}{dish.name}</span><b>{dish.freeLabel || `${dish.price * qty} ${dish.price * qty === 1 ? 'bacio' : 'baci'}`}</b><button aria-label={`Rimuovi ${dish.name}`} onClick={() => setQty(dish.id, 0)}><X size={14} /></button></div>)}
         <div className="summary-total"><span>Totale</span><strong>💋 {total} {total === 1 ? 'bacio' : 'baci'}</strong></div>
         <button className="order-bar" disabled={!count} onClick={order}><ShoppingBag size={18} /><span>Ordina la nostra serata · {count}</span><b>{total} baci</b><ChevronRight size={16} /></button>
-        {ordered && <p className="order-confirmation">La tua email è pronta. Ti basta inviarla per confermare la serata ❤️</p>}
+        {ordered && <p className="order-confirmation"><strong>Ordine pronto 💋</strong><br />Il conto è di {total} {total === 1 ? 'bacio' : 'baci'}. Lo chef ti aspetta. ❤️<small>Invia l'email per confermare la serata.</small></p>}
       </section>
       <footer className="bistro-footer"><p>Si informa la gentile cliente che il conto verrà saldato esclusivamente in baci e coccole. Non si accettano contanti né carte di credito.</p><span>💋</span></footer>
       {count > 0 && <div className="bistro-order-float"><div><small>{count} {count === 1 ? 'piatto' : 'piatti'}</small><strong>💋 {total} {total === 1 ? 'bacio' : 'baci'}</strong></div><button onClick={() => document.getElementById('bistro-order-summary')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Vedi ordine <ChevronRight size={15} /></button></div>}
