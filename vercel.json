@@ -1,17 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
-  "redirects": [
-    {
-      "source": "/menu",
-      "destination": "/menu/",
-      "permanent": false
-    }
-  ],
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "installCommand": "npm install",
   "rewrites": [
-    {
-      "source": "/album",
-      "destination": "/album/index.html"
-    }
+    { "source": "/album", "destination": "/" },
+    { "source": "/menu", "destination": "/" }
   ]
 }
