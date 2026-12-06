@@ -205,17 +205,17 @@ em { color: var(--accent); }
 .upload input { display: none; }
 
 /* Album: one column; the photo carousel breaks out of the gutters to the screen edges (full-bleed). */
-.album-grid { display: flex; flex-direction: column; gap: 32px; }
+.album-grid { display: flex; flex-direction: column; gap: 20px; }
 .album-card { display: flex; flex-direction: column; gap: 14px; }
-.album-inner { display: flex; flex-direction: column; gap: 14px; padding: 0 var(--gutter); }
+.album-inner { display: flex; flex-direction: column; gap: 14px; }
 .screen { overflow-x: hidden; }
 .screen-inner { --gutter: 18px; }
 
 /* Full-bleed snap carousel: slides peek from the edges, first and last align to the gutter. */
-.carousel { position: relative; width: 100vw; margin-left: calc(50% - 50vw); }
-.carousel-track { display: flex; gap: 12px; padding: 0 var(--gutter); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); overscroll-behavior-x: contain; scrollbar-width: none; }
+.carousel { position: relative; width: 100%; border-radius: 16px; overflow: hidden; }
+.carousel-track { display: flex; gap: 0; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
 .carousel-track::-webkit-scrollbar { display: none; }
-.carousel-slide { position: relative; flex: 0 0 84vw; aspect-ratio: 4 / 5; scroll-snap-align: start; overflow: hidden; border-radius: 16px; background: var(--bg-2); }
+.carousel-slide { position: relative; flex: 0 0 100%; aspect-ratio: 4 / 5; scroll-snap-align: start; overflow: hidden; border-radius: 16px; background: var(--bg-2); }
 .carousel-slide img { position: absolute; top: 0; left: -8%; width: 116%; height: 100%; max-width: none; object-fit: cover; transform: translate3d(calc(var(--o, 0) * -20px), 0, 0); will-change: transform; }
 .carousel-caption { position: absolute; left: 0; right: 0; bottom: 0; padding: 44px 16px 14px; background: linear-gradient(transparent, rgba(20, 4, 10, 0.82)); color: #FAF3EE; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
 .carousel-caption span { font: 500 20px var(--font-display); }

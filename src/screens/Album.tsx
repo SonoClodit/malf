@@ -268,7 +268,7 @@ function AlbumCard({ album, index, count, uploading, onMove, onRename, onDelete,
   const current = photos[Math.min(active, Math.max(0, photos.length - 1))];
 
   return (
-    <section className="album-card">
+    <section className="card glow album-card" onPointerMove={glowFollow}>
       <div className="album-inner">
       <div className="album-head">
         <span className="album-emoji" aria-hidden="true">{album.emoji || '📍'}</span>
