@@ -5,6 +5,21 @@ import * as THREE from 'three';
 
 export type Zone = 'album' | 'bistro' | 'universe';
 
+// Night-only palette: velvet plum sky, espresso stone, candlelight glow.
+const PALETTE = {
+  skyTop: '#1B1126',
+  horizon: '#2A1A26',
+  wall: '#4A2F34',
+  trim: '#D9B38C',
+  stone: '#241A1E',
+  iron: '#15101A',
+  glass: '#2B1F2A',
+  candle: '#FFB86C',
+  rose: '#E9A4A8',
+  gold: '#F4B860',
+  ground: '#1C1319',
+};
+
 // Anchors are in building-local space (the group is offset by BASE_Y).
 const BASE_Y = -0.55;
 const ANCHOR: Record<Zone, THREE.Vector3> = {
@@ -28,30 +43,24 @@ const tmpV = new THREE.Vector3();
 const UNIT = new THREE.Vector3(1, 1, 1);
 const HOVER = new THREE.Vector3(1.04, 1.04, 1.04);
 
-// Day sky: a warm gradient dome from the theme tokens. The camera looks down at the palazzo,
-// so the gradient is tuned to the low elevations that are actually on screen (0–15°).
+// Night sky: a vertical gradient dome in the palette, so the horizon matches the fog.
 const SKY_VERTEX = 'varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 const SKY_FRAGMENT = `
   varying vec3 vDir;
   uniform vec3 uTop;
   uniform vec3 uHorizon;
-  uniform vec3 uSun;
   void main() {
     float h = clamp(vDir.y, 0.0, 1.0);
-    vec3 col = mix(uHorizon, uTop, smoothstep(0.0, 0.35, h));
-    float s = max(dot(normalize(vDir), normalize(uSun)), 0.0);
-    col += vec3(1.0, 0.9, 0.72) * pow(s, 14.0) * 0.22;
-    gl_FragColor = vec4(col, 1.0);
+    gl_FragColor = vec4(mix(uHorizon, uTop, smoothstep(0.0, 0.35, h)), 1.0);
   }`;
 
-function DaySky() {
+function NightSky() {
   const material = useMemo(() => new THREE.ShaderMaterial({
     vertexShader: SKY_VERTEX,
     fragmentShader: SKY_FRAGMENT,
     uniforms: {
-      uTop: { value: new THREE.Color('#7DB4E3') },
-      uHorizon: { value: new THREE.Color('#D9EAF5') },
-      uSun: { value: new THREE.Vector3(4, 2.4, 6) },
+      uTop: { value: new THREE.Color(PALETTE.skyTop) },
+      uHorizon: { value: new THREE.Color(PALETTE.horizon) },
     },
     side: THREE.BackSide,
     depthWrite: false,
@@ -65,19 +74,19 @@ function DaySky() {
 }
 
 // Painted signage: drawn once on a canvas texture, so no remote font is needed.
-function useSignTexture(text: string, accent: string) {
+function useSignTexture(text: string) {
   return useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
     canvas.height = 128;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      ctx.fillStyle = '#16120F';
+      ctx.fillStyle = '#1E1119';
       ctx.fillRect(0, 0, 512, 128);
-      ctx.strokeStyle = accent;
+      ctx.strokeStyle = PALETTE.gold;
       ctx.lineWidth = 6;
       ctx.strokeRect(10, 10, 492, 108);
-      ctx.fillStyle = '#FFF1DA';
+      ctx.fillStyle = PALETTE.rose;
       ctx.font = '500 58px "Cormorant Garamond", Georgia, serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -86,10 +95,10 @@ function useSignTexture(text: string, accent: string) {
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
-  }, [text, accent]);
+  }, [text]);
 }
 
-function Zone3D({ zone, position, onZone, children }: { zone: Zone; position: [number, number, number]; onZone: (z: Zone) => void; children: (hover: boolean) => ReactNode }) {
+function Zone3D({ zone, position, onZone, children }: { zone: Zone; position: [number, number, number]; onZone: (z: Zone) => void; children: ReactNode }) {
   const ref = useRef<THREE.Group>(null);
   const hover = useRef(false);
   useFrame((_, dt) => {
@@ -104,20 +113,21 @@ function Zone3D({ zone, position, onZone, children }: { zone: Zone; position: [n
       onPointerOut={() => { hover.current = false; document.body.style.cursor = ''; }}
       onClick={(e) => { stop(e); onZone(zone); }}
     >
-      {children(false)}
+      {children}
     </group>
   );
 }
 
-function Building({ night, onZone }: { night: boolean; onZone: (z: Zone) => void }) {
-  const glass = useMemo(() => new THREE.MeshStandardMaterial({ color: night ? '#1B2233' : '#7C8793', roughness: 0.08, metalness: 0.55, emissive: '#FFB869', emissiveIntensity: night ? 1.9 : 0.12 }), [night]);
-  const wall = useMemo(() => new THREE.MeshStandardMaterial({ color: night ? '#4A3A3E' : '#C29B7E', roughness: 0.86 }), [night]);
-  const stone = useMemo(() => new THREE.MeshStandardMaterial({ color: '#2A2427', roughness: 0.9 }), []);
-  const trim = useMemo(() => new THREE.MeshStandardMaterial({ color: '#E7D2B4', roughness: 0.6 }), []);
-  const iron = useMemo(() => new THREE.MeshStandardMaterial({ color: '#15171C', roughness: 0.5, metalness: 0.6 }), []);
-  const glowWarm = useMemo(() => new THREE.MeshStandardMaterial({ color: '#FFE0B0', emissive: '#FFB869', emissiveIntensity: night ? 2.6 : 0.3 }), [night]);
-  const albumSign = useSignTexture('MALF STUDIO', '#E9B977');
-  const bistroSign = useSignTexture('BISTROT', '#E9B977');
+function Building({ onZone }: { onZone: (z: Zone) => void }) {
+  const glass = useMemo(() => new THREE.MeshStandardMaterial({ color: PALETTE.glass, roughness: 0.08, metalness: 0.55, emissive: PALETTE.candle, emissiveIntensity: 1.9 }), []);
+  const wall = useMemo(() => new THREE.MeshStandardMaterial({ color: PALETTE.wall, roughness: 0.86 }), []);
+  const stone = useMemo(() => new THREE.MeshStandardMaterial({ color: PALETTE.stone, roughness: 0.9 }), []);
+  const trim = useMemo(() => new THREE.MeshStandardMaterial({ color: PALETTE.trim, roughness: 0.6 }), []);
+  const iron = useMemo(() => new THREE.MeshStandardMaterial({ color: PALETTE.iron, roughness: 0.5, metalness: 0.6 }), []);
+  const candle = useMemo(() => new THREE.MeshStandardMaterial({ color: '#FFE0B0', emissive: PALETTE.candle, emissiveIntensity: 2.6 }), []);
+  const rooftopLight = useMemo(() => new THREE.MeshStandardMaterial({ color: '#FFD9A8', emissive: PALETTE.gold, emissiveIntensity: 3.2 }), []);
+  const albumSign = useSignTexture('MALF STUDIO');
+  const bistroSign = useSignTexture('BISTROT');
   const windowsUpper = [-1.42, -0.48, 0.48, 1.42];
   const bulbs = Array.from({ length: 14 }, (_, i) => -1.7 + (i * 3.4) / 13);
 
@@ -131,7 +141,7 @@ function Building({ night, onZone }: { night: boolean; onZone: (z: Zone) => void
       <mesh position={[0, 1.63, 1.17]} material={trim}><boxGeometry args={[3.9, 0.055, 0.07]} /></mesh>
       <mesh position={[0, 0.82, 1.17]} material={trim}><boxGeometry args={[3.9, 0.04, 0.06]} /></mesh>
 
-      {/* upper floor: framed windows with reflective glass */}
+      {/* upper floor: framed windows with reflective glass, lit from within */}
       {windowsUpper.map((x) => (
         <group key={x}>
           <mesh position={[x, 2.05, 1.16]} castShadow material={iron}><boxGeometry args={[0.6, 0.74, 0.05]} /></mesh>
@@ -141,7 +151,7 @@ function Building({ night, onZone }: { night: boolean; onZone: (z: Zone) => void
         </group>
       ))}
 
-      {/* fire escape on the east face: platforms, railings and a zigzag stair */}
+      {/* fire escape on the east face */}
       <group position={[2.0, 0, 0.25]}>
         {[0.84, 1.72, 2.5].map((y) => (
           <group key={y}>
@@ -159,58 +169,52 @@ function Building({ night, onZone }: { night: boolean; onZone: (z: Zone) => void
         {[0.42, 1.3].map((y) => <mesh key={y} position={[0.02, y, 0]} material={iron}><boxGeometry args={[0.03, 0.9, 0.03]} /></mesh>)}
       </group>
 
-      {/* Album shopfront with its painted sign */}
+      {/* Album shopfront with its sign */}
       <Zone3D zone="album" position={[-1.05, 0.48, 1.25]} onZone={onZone}>
-        {() => <>
-          <mesh castShadow material={wall}><boxGeometry args={[1.5, 1.32, 0.18]} /></mesh>
-          <mesh position={[0, -0.02, 0.1]} material={iron}><boxGeometry args={[1.2, 0.94, 0.05]} /></mesh>
-          <mesh position={[-0.3, 0.14, 0.14]} material={glowWarm}><boxGeometry args={[0.36, 0.44, 0.02]} /></mesh>
-          <mesh position={[0.3, 0.14, 0.14]} material={glowWarm}><boxGeometry args={[0.36, 0.44, 0.02]} /></mesh>
-          <mesh position={[0, 0.79, 0.14]}><planeGeometry args={[1.3, 0.32]} /><meshStandardMaterial map={albumSign} emissiveMap={albumSign} emissive="#FFFFFF" emissiveIntensity={night ? 1.1 : 0.35} /></mesh>
-        </>}
+        <mesh castShadow material={wall}><boxGeometry args={[1.5, 1.32, 0.18]} /></mesh>
+        <mesh position={[0, -0.02, 0.1]} material={iron}><boxGeometry args={[1.2, 0.94, 0.05]} /></mesh>
+        <mesh position={[-0.3, 0.14, 0.14]} material={candle}><boxGeometry args={[0.36, 0.44, 0.02]} /></mesh>
+        <mesh position={[0.3, 0.14, 0.14]} material={candle}><boxGeometry args={[0.36, 0.44, 0.02]} /></mesh>
+        <mesh position={[0, 0.79, 0.14]}><planeGeometry args={[1.3, 0.32]} /><meshStandardMaterial map={albumSign} emissiveMap={albumSign} emissive="#FFFFFF" emissiveIntensity={1.2} /></mesh>
       </Zone3D>
 
       {/* Bistrot shopfront: table, candles and sign */}
       <Zone3D zone="bistro" position={[1.05, 0.48, 1.25]} onZone={onZone}>
-        {() => <>
-          <mesh castShadow material={wall}><boxGeometry args={[1.5, 1.32, 0.18]} /></mesh>
-          <mesh position={[0, -0.02, 0.1]} material={iron}><boxGeometry args={[1.2, 0.94, 0.05]} /></mesh>
-          <mesh position={[0, -0.35, 0.2]} castShadow><cylinderGeometry args={[0.38, 0.38, 0.045, 28]} /><meshStandardMaterial color="#9B6B4C" roughness={0.5} /></mesh>
-          <mesh position={[0, -0.61, 0.2]}><cylinderGeometry args={[0.05, 0.07, 0.48, 10]} /><meshStandardMaterial color="#604336" /></mesh>
-          {[-0.23, 0.23].map((x) => (
-            <mesh key={x} position={[x, -0.14, 0.22]} material={glowWarm}><cylinderGeometry args={[0.03, 0.03, 0.2, 8]} /></mesh>
-          ))}
-          <mesh position={[0, 0.79, 0.14]}><planeGeometry args={[1.3, 0.32]} /><meshStandardMaterial map={bistroSign} emissiveMap={bistroSign} emissive="#FFFFFF" emissiveIntensity={night ? 1.1 : 0.35} /></mesh>
-        </>}
+        <mesh castShadow material={wall}><boxGeometry args={[1.5, 1.32, 0.18]} /></mesh>
+        <mesh position={[0, -0.02, 0.1]} material={iron}><boxGeometry args={[1.2, 0.94, 0.05]} /></mesh>
+        <mesh position={[0, -0.35, 0.2]} castShadow><cylinderGeometry args={[0.38, 0.38, 0.045, 28]} /><meshStandardMaterial color="#8E5F48" roughness={0.5} /></mesh>
+        <mesh position={[0, -0.61, 0.2]}><cylinderGeometry args={[0.05, 0.07, 0.48, 10]} /><meshStandardMaterial color="#4E3129" /></mesh>
+        {[-0.23, 0.23].map((x) => (
+          <mesh key={x} position={[x, -0.14, 0.22]} material={candle}><cylinderGeometry args={[0.03, 0.03, 0.2, 8]} /></mesh>
+        ))}
+        <mesh position={[0, 0.79, 0.14]}><planeGeometry args={[1.3, 0.32]} /><meshStandardMaterial map={bistroSign} emissiveMap={bistroSign} emissive="#FFFFFF" emissiveIntensity={1.2} /></mesh>
       </Zone3D>
 
-      {/* Universe: rooftop pergola with string lights */}
+      {/* Rooftop: pergola with warm string lights */}
       <Zone3D zone="universe" position={[0, 3.55, 0]} onZone={onZone}>
-        {() => <>
-          <mesh position={[0, -0.13, 0]} receiveShadow><boxGeometry args={[2.7, 0.12, 1.85]} /><meshStandardMaterial color="#6E5147" roughness={0.8} /></mesh>
-          {[-1.05, 1.05].map((x) => <mesh key={x} position={[x, 0.48, -0.58]} castShadow material={iron}><boxGeometry args={[0.07, 1.05, 0.07]} /></mesh>)}
-          <mesh position={[0, 1.0, -0.58]} material={iron}><boxGeometry args={[2.2, 0.07, 0.07]} /></mesh>
-          {bulbs.map((x, i) => <mesh key={i} position={[x * 0.62, 0.98 - Math.sin((x + 1.7) * 0.9) * 0.05, -0.58]} material={glowWarm}><sphereGeometry args={[0.028, 8, 8]} /></mesh>)}
-          <mesh position={[0, 0.02, 0.35]}><cylinderGeometry args={[0.36, 0.36, 0.07, 28]} /><meshStandardMaterial color="#C3A47C" emissive="#C3A47C" emissiveIntensity={night ? 0.5 : 0.1} /></mesh>
-          <mesh position={[-0.65, 0.12, -0.18]} castShadow><boxGeometry args={[0.55, 0.22, 0.32]} /><meshStandardMaterial color="#725147" /></mesh>
-          <mesh position={[0.65, 0.12, -0.18]} castShadow><boxGeometry args={[0.55, 0.22, 0.32]} /><meshStandardMaterial color="#725147" /></mesh>
-        </>}
+        <mesh position={[0, -0.13, 0]} receiveShadow><boxGeometry args={[2.7, 0.12, 1.85]} /><meshStandardMaterial color="#5A3A34" roughness={0.8} /></mesh>
+        {[-1.05, 1.05].map((x) => <mesh key={x} position={[x, 0.48, -0.58]} castShadow material={iron}><boxGeometry args={[0.07, 1.05, 0.07]} /></mesh>)}
+        <mesh position={[0, 1.0, -0.58]} material={iron}><boxGeometry args={[2.2, 0.07, 0.07]} /></mesh>
+        {bulbs.map((x, i) => <mesh key={i} position={[x * 0.62, 0.98 - Math.sin((x + 1.7) * 0.9) * 0.05, -0.58]} material={rooftopLight}><sphereGeometry args={[0.028, 8, 8]} /></mesh>)}
+        <mesh position={[0, 0.02, 0.35]}><cylinderGeometry args={[0.36, 0.36, 0.07, 28]} /><meshStandardMaterial color="#B98A6E" emissive={PALETTE.gold} emissiveIntensity={0.5} /></mesh>
+        <mesh position={[-0.65, 0.12, -0.18]} castShadow><boxGeometry args={[0.55, 0.22, 0.32]} /><meshStandardMaterial color="#4E3129" /></mesh>
+        <mesh position={[0.65, 0.12, -0.18]} castShadow><boxGeometry args={[0.55, 0.22, 0.32]} /><meshStandardMaterial color="#4E3129" /></mesh>
       </Zone3D>
 
       {/* street lamps */}
       {[-2.2, 2.2].map((x) => (
         <group key={x} position={[x, -0.02, 1.9]}>
           <mesh position={[0, 0.55, 0]} castShadow material={iron}><cylinderGeometry args={[0.035, 0.05, 1.1, 10]} /></mesh>
-          <mesh position={[0, 1.13, 0]} material={glowWarm}><sphereGeometry args={[0.13, 16, 16]} /></mesh>
+          <mesh position={[0, 1.13, 0]} material={candle}><sphereGeometry args={[0.13, 16, 16]} /></mesh>
         </group>
       ))}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.355, 0]} receiveShadow><planeGeometry args={[80, 80]} /><meshStandardMaterial color={night ? '#171A24' : '#CDBFAE'} roughness={1} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.355, 0]} receiveShadow><planeGeometry args={[80, 80]} /><meshStandardMaterial color={PALETTE.ground} roughness={1} /></mesh>
     </group>
   );
 }
 
 // Camera: home orbit by default; when a zone is chosen it flies in with a damped lerp.
-function CameraRig({ flyTo, night }: { flyTo: Zone | null; night: boolean }) {
+function CameraRig({ flyTo }: { flyTo: Zone | null }) {
   const controls = useRef<React.ElementRef<typeof OrbitControls>>(null);
   useFrame((state, dt) => {
     const c = controls.current;
@@ -237,7 +241,7 @@ function CameraRig({ flyTo, night }: { flyTo: Zone | null; night: boolean }) {
       enablePan={false}
       enableDamping
       dampingFactor={0.085}
-      autoRotate={!night && !flyTo}
+      autoRotate={!flyTo}
       autoRotateSpeed={0.35}
       minPolarAngle={Math.PI / 3.5}
       maxPolarAngle={Math.PI / 2.05}
@@ -266,23 +270,21 @@ function BadgeProjector({ refs }: { refs: Record<Zone, HTMLElement | null> }) {
   return null;
 }
 
-function Lighting({ night }: { night: boolean }) {
+// Night lighting: low warm ambient, a cool moon for contrast, and candlelight inside the shopfronts.
+function Lighting() {
   return (
     <>
-      <ambientLight intensity={night ? 0.35 : 0.7} />
-      <hemisphereLight args={[night ? '#7C86C8' : '#FFF4E4', night ? '#1A1620' : '#8C7560', night ? 0.5 : 0.9]} />
-      {night ? (
-        <directionalLight position={[-6, 9, 4]} intensity={0.55} color="#A9BCFF" castShadow shadow-mapSize={[1024, 1024]} shadow-camera-far={28} shadow-bias={-0.0006} />
-      ) : (
-        <directionalLight position={[6, 9, 5]} intensity={2.3} color="#FFE2B8" castShadow shadow-mapSize={[1024, 1024]} shadow-camera-far={28} shadow-bias={-0.0006} />
-      )}
-      <pointLight position={[-1.05, 0.2, 1.9]} color="#FFC58E" intensity={night ? 6 : 0.5} distance={4} decay={2} />
-      <pointLight position={[1.05, 0.2, 1.9]} color="#FFB36F" intensity={night ? 7 : 0.5} distance={4} decay={2} />
+      <ambientLight intensity={0.32} color="#FFD9B0" />
+      <hemisphereLight args={['#7A5A78', '#1A1218', 0.45]} />
+      <directionalLight position={[-6, 9, 4]} intensity={0.55} color="#F5C9B0" castShadow shadow-mapSize={[1024, 1024]} shadow-camera-far={28} shadow-bias={-0.0006} />
+      <pointLight position={[-1.05, 0.2, 1.9]} color={PALETTE.candle} intensity={6} distance={4} decay={2} />
+      <pointLight position={[1.05, 0.2, 1.9]} color={PALETTE.candle} intensity={7} distance={4} decay={2} />
     </>
   );
 }
 
-export function PalazzoScene({ night, flyTo, onZone, badgeRefs }: { night: boolean; flyTo: Zone | null; onZone: (z: Zone) => void; badgeRefs: Record<Zone, HTMLElement | null> }) {
+// Mounted only on the home. Night only: no day code path.
+export function PalazzoScene({ flyTo, onZone, badgeRefs }: { flyTo: Zone | null; onZone: (z: Zone) => void; badgeRefs: Record<Zone, HTMLElement | null> }) {
   return (
     <div className="palazzo-canvas">
       <Canvas
@@ -292,28 +294,19 @@ export function PalazzoScene({ night, flyTo, onZone, badgeRefs }: { night: boole
         camera={{ position: [HOME_POSE.pos.x, HOME_POSE.pos.y, HOME_POSE.pos.z], fov: 40, near: 0.1, far: 2000 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       >
-        {night ? (
-          <>
-            <color attach="background" args={['#0B0D18']} />
-            <fog attach="fog" args={['#0B0D18', 12, 30]} />
-            <Stars radius={80} depth={40} count={900} factor={3} fade speed={0.3} />
-          </>
-        ) : (
-          <>
-            <DaySky />
-            <fog attach="fog" args={['#D9EAF5', 12, 30]} />
-          </>
-        )}
-        <Lighting night={night} />
-        <Building night={night} onZone={onZone} />
-        <ContactShadows position={[0, -0.36, 0]} opacity={night ? 0.35 : 0.45} scale={14} blur={2.6} far={5} color={night ? '#000000' : '#4A3828'} />
+        <NightSky />
+        <fog attach="fog" args={[PALETTE.horizon, 12, 30]} />
+        <Stars radius={80} depth={40} count={900} factor={3} fade speed={0.3} />
+        <Lighting />
+        <Building onZone={onZone} />
+        <ContactShadows position={[0, -0.36, 0]} opacity={0.35} scale={14} blur={2.6} far={5} color="#000000" />
         <Environment frames={1} resolution={256}>
-          <color attach="background" args={[night ? '#0B0D18' : '#EAE0D0']} />
-          <Lightformer form="rect" intensity={night ? 0.6 : 2.4} position={[0, 6, -4]} scale={[12, 4, 1]} color={night ? '#8FA6FF' : '#FFF3E2'} />
-          <Lightformer form="rect" intensity={night ? 1.4 : 0.9} position={[-6, 2, 4]} scale={[4, 6, 1]} color="#FFD9B0" />
-          <Lightformer form="rect" intensity={0.5} position={[6, 1, 2]} scale={[3, 5, 1]} color="#CFE0FF" />
+          <color attach="background" args={[PALETTE.horizon]} />
+          <Lightformer form="rect" intensity={0.6} position={[0, 6, -4]} scale={[12, 4, 1]} color="#E9A4A8" />
+          <Lightformer form="rect" intensity={1.4} position={[-6, 2, 4]} scale={[4, 6, 1]} color={PALETTE.candle} />
+          <Lightformer form="rect" intensity={0.5} position={[6, 1, 2]} scale={[3, 5, 1]} color="#C9B3B8" />
         </Environment>
-        <CameraRig flyTo={flyTo} night={night} />
+        <CameraRig flyTo={flyTo} />
         <BadgeProjector refs={badgeRefs} />
       </Canvas>
     </div>

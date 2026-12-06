@@ -15,9 +15,10 @@ MALF è un'app per iPhone/iPad per due persone. Quattro schermate, ognuna su un 
 - Non modificare progetti Vercel, DNS o storage Blob senza richiesta esplicita.
 - `menu/malf-menu/` è un progetto TanStack separato (Lovable): non toccarlo da questa root.
 
-## Temi e design
-- Token in `src/styles.css`, due temi completi su `<html data-theme="day|night">`: Giorno (avorio, terracotta, ottone) e Notte (midnight NYC, vetro scuro, ambra).
-- Il selettore Auto/Giorno/Notte è in `App.tsx`. Il tema giorno coinvolge tutta l'app, non solo il cielo.
+## Tema e design
+- Solo modalità notte, fissa. Nessun selettore di tema, nessun codice per il giorno.
+- Palette "Romantic Midnight & Candlelight" in `src/styles.css` (`:root`): velluto prugna `#110B0E`, glass caldo, testo avorio/champagne, accento rosa-oro `#E07A86` e bagliore candela `#F4B860`.
+- La scena 3D usa la stessa palette in `PALETTE` (`src/scene/Palazzo.tsx`): luci ambra-candela nelle vetrine, insegne rosa-oro.
 - Skill locali in `.claude/skills/` (frontend-design, ui-ux-pro-max, r3f-spatial-craft, motion-microinteractions): guide di progetto, non versioni ufficiali.
 
 ## Struttura
@@ -54,4 +55,4 @@ public/                 manifest, icone, sw.js, media/ (foto)
 - **Allocazioni nel loop:** nessun `new THREE.*` dentro `useFrame`. Usare costanti di modulo.
 - **Audio:** l'iframe YouTube vive nello shell e non si smonta mai. Nessun autoplay: si parte solo da un tap.
 - **Dati e privacy:** il codice coppia di default è nel bundle per scelta. Non rimuoverlo senza parlarne con l'utente. Gli ordini non passano più per email. Nessun segreto nel client: le chiavi sono variabili Vercel.
-- **Stile:** italiano in UI. Palette: nero caldo, oro champagne, avorio, bordeaux. Niente viola o neon saturi. Animazioni con `motion/react` e rispetto di `prefers-reduced-motion`.
+- **Stile:** italiano in UI. Palette notturna romantica (vedi sopra). Niente blu freddo, niente rosa fluo. Animazioni con `motion/react` e rispetto di `prefers-reduced-motion`.

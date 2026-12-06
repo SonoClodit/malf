@@ -1,7 +1,6 @@
 export const STORAGE = {
   roomKey: 'malf_room_key',
   albumsCache: 'malf_albums_cache_v2',
-  lightMode: 'malf-light-mode',
 
 } as const;
 

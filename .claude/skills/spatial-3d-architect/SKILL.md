@@ -8,7 +8,7 @@ description: Use for changes to the MALF Palazzo 3D scene (src/scene/Palazzo.tsx
 ## Stato (verificato)
 - `src/scene/Palazzo.tsx`: edificio procedurale, tre `Zone` tappabili (Album, Bistrot, Rooftop), `OrbitControls` con auto-rotazione lenta e volo di camera.
 - Montato solo sulla home (`src/screens/Home.tsx`), a tutto schermo, dentro `ErrorBoundary`.
-- Cielo di giorno: `DaySky`, gradiente sui token (il `Sky` fisico resta pallido con la camera inclinata). Camera `far: 2000`.
+- Solo notte: cielo a gradiente `NightSky` nella palette, nebbia sull'orizzonte, camera `far: 2000`.
 - 2 `pointLight` nelle vetrine più la `directionalLight` con ombre (`PCFShadowMap`), più l'ambiente `Lightformer`.
 - Nessun loader GLB: `public/models/` non esiste.
 
@@ -17,10 +17,10 @@ description: Use for changes to the MALF Palazzo 3D scene (src/scene/Palazzo.tsx
 2. Nessun download esterno per l'ambiente (`Lightformer` o un `.hdr` in `public/`).
 3. Massimo 5 `pointLight`. Finestre e insegne con materiali `emissive`.
 4. Nessun `new THREE.*` dentro `useFrame`: usare costanti di modulo (`UNIT`, `HOVER`, `tmp`).
-5. Giorno/notte via prop `night`: cambiano sky, fog, intensità e colori. Nessun rimontaggio.
+5. Solo notte, nessun ramo per il giorno. Le luci e i colori stanno in `PALETTE` e `Lighting`.
 6. GLB opzionale: `useGLTF` in `Suspense` e `ErrorBoundary`; se manca il file, resta il procedurale.
 
 ## Checklist
 - [ ] `npm run build` passa.
-- [ ] Screenshot a 390×844 del palazzo, giorno e notte; tap su ogni zona porta alla rotta giusta.
+- [ ] Screenshot a 390×844 del palazzo; tap su ogni zona porta alla rotta giusta.
 - [ ] Nessun errore di pagina.
