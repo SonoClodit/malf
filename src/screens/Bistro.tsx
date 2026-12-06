@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { ChevronRight, Minus, Plus, ShoppingBag, X } from 'lucide-react';
+import { glowFollow } from '../lib/glow';
 import { BISTRO_GALLERY } from '../data/content';
 import { MENU, type Dish } from '../data/menu';
 import { Sheet } from '../components/Sheet';
@@ -10,6 +12,7 @@ import { formatDate } from '../lib/time';
 const baci = (n: number) => `${n} ${n === 1 ? 'bacio' : 'baci'}`;
 const priceLabel = (dish: Dish, qty = 1) => dish.freeLabel || baci(dish.price * qty);
 const POLL_MS = 10_000;
+const HEARTS = ['💖', '🌹', '💕', '🌸', '💗', '🌷', '💘', '🌺', '❤️', '🌼'];
 
 export function BistroScreen() {
   const room = localStorage.getItem(STORAGE.roomKey) || DEFAULT_ROOM_KEY;
@@ -22,6 +25,21 @@ export function BistroScreen() {
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [ordersError, setOrdersError] = useState(false);
+  const [activeSection, setActiveSection] = useState(MENU[0].title);
+  const [chipsStuck, setChipsStuck] = useState(false);
+  const chipsRef = useRef<HTMLElement>(null);
+
+  // The category bar follows the section that is in the middle of the screen.
+  useEffect(() => {
+    const sections = MENU.map((section) => document.getElementById(`menu-${encodeURIComponent(section.title)}`)).filter(Boolean) as HTMLElement[];
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) setActiveSection(decodeURIComponent(entry.target.id.replace('menu-', '')));
+      });
+    }, { rootMargin: '-35% 0px -55% 0px' });
+    sections.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 
   const dishes = useMemo(() => Object.fromEntries([...MENU.flatMap((s) => s.items), ...custom].map((d) => [d.id, d])), [custom]);
   const lines = Object.entries(cart).filter(([, qty]) => qty > 0).map(([id, qty]) => ({ dish: dishes[id], qty })).filter((l) => l.dish);
@@ -96,6 +114,11 @@ export function BistroScreen() {
 
   return (
     <div className="screen-inner bistro">
+      <div className="float-hearts" aria-hidden="true">
+        {Array.from({ length: 12 }, (_, i) => (
+          <span key={i} style={{ left: `${(i * 8.3) % 100}%`, animationDelay: `${(i * 0.9) % 9}s`, animationDuration: `${11 + (i % 5) * 2}s`, fontSize: `${0.9 + (i % 4) * 0.35}rem` }}>{HEARTS[i % HEARTS.length]}</span>
+        ))}
+      </div>
       <header className="bistro-hero">
         <div className="bistro-hero-image"><img src="/media/hands.jpeg" alt="Le nostre mani intrecciate" /></div>
         <span className="eyebrow">Malf · food & moments</span>
@@ -115,8 +138,16 @@ export function BistroScreen() {
         </div>
       </section>
 
-      <nav className="chips" aria-label="Categorie">
-        {MENU.map((section) => <a key={section.title} href={`#menu-${encodeURIComponent(section.title)}`}>{section.title}</a>)}
+      <nav className="chips" aria-label="Categorie" ref={chipsRef} data-stuck={chipsStuck}>
+        {MENU.map((section) => {
+          const active = activeSection === section.title;
+          return (
+            <button key={section.title} type="button" className={active ? 'active' : ''} aria-current={active ? 'true' : undefined} onClick={() => document.getElementById(`menu-${encodeURIComponent(section.title)}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+              {active && <motion.span layoutId="chip-indicator" className="chip-indicator" transition={{ type: 'spring', stiffness: 380, damping: 34, mass: 0.8 }} />}
+              <span>{section.title}</span>
+            </button>
+          );
+        })}
       </nav>
 
       {MENU.map((section) => (
@@ -150,7 +181,7 @@ export function BistroScreen() {
         </section>
       ))}
 
-      <section className="card custom">
+      <section className="card glow custom" onPointerMove={glowFollow}>
         <span className="eyebrow">Fuori menù</span>
         <h2>Aggiungi un piatto al volo</h2>
         <div className="custom-row">
@@ -160,7 +191,7 @@ export function BistroScreen() {
         </div>
       </section>
 
-      <section className="card order" id="ordine">
+      <section className="card glow order" id="ordine" onPointerMove={glowFollow}>
         <span className="eyebrow">La nostra serata</span>
         <h2>Il tuo ordine</h2>
         {!lines.length ? (
@@ -179,7 +210,7 @@ export function BistroScreen() {
         {notice && <p className={notice.kind === 'ok' ? 'order-done' : 'notice'} role="status">{notice.text}</p>}
       </section>
 
-      <section className="card kitchen" aria-label="Ordini ricevuti">
+      <section className="card glow kitchen" aria-label="Ordini ricevuti" onPointerMove={glowFollow}>
         <span className="eyebrow">In cucina</span>
         <h2>Gli ordini</h2>
         {ordersError && <p className="notice">Ordini non aggiornati: riprovo tra poco.</p>}

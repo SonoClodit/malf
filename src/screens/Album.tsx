@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Pencil, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { ALBUM_LETTER } from '../data/content';
-import { ApiError, deletePhotoUrl, fetchAlbums, fetchUpdatedAt, keepStoredPhotos, saveAlbums, uploadPhoto, type Album, type Photo } from '../lib/api';
+import { ApiError, deletePhotoUrl, fetchAlbums, fetchUpdatedAt, keepStoredPhotos, saveAlbums, uploadPhoto, type Album } from '../lib/api';
 import { compressImage } from '../lib/image';
 import { readJsonStorage, writeStorage, STORAGE, DEFAULT_ROOM_KEY } from '../lib/storage';
 import { formatDate } from '../lib/time';
+import { glowFollow } from '../lib/glow';
 import { Sheet } from '../components/Sheet';
 
 type Pending = { kind: 'album'; albumId: string } | { kind: 'photo'; albumId: string; photoId: string };
 type Status = 'syncing' | 'synced' | 'local';
-
 const POLL_MS = 10_000;
 
 export function AlbumScreen() {
@@ -20,9 +19,6 @@ export function AlbumScreen() {
   const [status, setStatus] = useState<Status>('syncing');
   const [notice, setNotice] = useState('');
   const [uploading, setUploading] = useState(false);
-  const [slides, setSlides] = useState<Record<string, number>>({});
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [draft, setDraft] = useState('');
   const [pending, setPending] = useState<Pending | null>(null);
   const [form, setForm] = useState({ title: '', description: '', emoji: '📍' });
   const updatedAt = useRef(0);
@@ -50,18 +46,16 @@ export function AlbumScreen() {
 
   useEffect(() => { void load(); }, [load]);
 
-  // Light polling keeps two devices in sync without a realtime connection.
   useEffect(() => {
     const id = window.setInterval(async () => {
       try {
-        const remoteAt = await fetchUpdatedAt(room);
-        if (remoteAt > updatedAt.current) void load();
+        if ((await fetchUpdatedAt(room)) > updatedAt.current) void load();
       } catch { /* the next tick retries */ }
     }, POLL_MS);
     return () => window.clearInterval(id);
   }, [room, load]);
 
-  // Writes the whole album list. The server rejects stale writes (409) so two devices never overwrite each other silently.
+  // Whole-list writes, guarded by updatedAt: a stale device gets a 409 and reloads instead of overwriting.
   const commit = async (draftAlbums: Album[]) => {
     const next = keepStoredPhotos(draftAlbums);
     setAlbums(next);
@@ -101,17 +95,14 @@ export function AlbumScreen() {
     if (!files.length) return;
     setUploading(true);
     setNotice('');
-    const added: Photo[] = [];
     try {
+      const added: { id: string; data: string; caption: string; createdAt: number }[] = [];
       for (const file of files) {
         const blob = await compressImage(file);
         const id = `photo_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-        const url = await uploadPhoto(room, id, blob);
-        added.push({ id, data: url, caption: 'Momento speciale ❤️', createdAt: Date.now() });
+        added.push({ id, data: await uploadPhoto(room, id, blob), caption: 'Momento speciale ❤️', createdAt: Date.now() });
       }
-      const next = albumsRef.current.map((album) => (album.id === albumId ? { ...album, photos: [...album.photos, ...added] } : album));
-      setSlides((current) => ({ ...current, [albumId]: (next.find((a) => a.id === albumId)?.photos.length ?? 1) - 1 }));
-      await commit(next);
+      await commit(albumsRef.current.map((album) => (album.id === albumId ? { ...album, photos: [...album.photos, ...added] } : album)));
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Caricamento non riuscito');
     } finally {
@@ -127,8 +118,7 @@ export function AlbumScreen() {
       await Promise.all((album?.photos ?? []).map((photo) => deletePhotoUrl(photo.data)));
       await commit(current.filter((item) => item.id !== pending.albumId));
     } else {
-      const album = current.find((item) => item.id === pending.albumId);
-      const photo = album?.photos.find((item) => item.id === pending.photoId);
+      const photo = current.find((a) => a.id === pending.albumId)?.photos.find((p) => p.id === pending.photoId);
       if (photo) await deletePhotoUrl(photo.data);
       await commit(current.map((item) => (item.id === pending.albumId ? { ...item, photos: item.photos.filter((p) => p.id !== pending.photoId) } : item)));
     }
@@ -143,11 +133,10 @@ export function AlbumScreen() {
     void commit(next);
   };
 
-  const rename = (albumId: string) => {
-    const title = draft.trim();
-    setEditingId(null);
-    if (!title) return;
-    void commit(albumsRef.current.map((album) => (album.id === albumId ? { ...album, title } : album)));
+  const rename = (albumId: string, title: string) => {
+    const clean = title.trim();
+    if (!clean) return;
+    void commit(albumsRef.current.map((album) => (album.id === albumId ? { ...album, title: clean } : album)));
   };
 
   const setCaption = (albumId: string, photoId: string, caption: string) => {
@@ -156,10 +145,6 @@ export function AlbumScreen() {
     void commit(albumsRef.current.map((album) => (album.id === albumId
       ? { ...album, photos: album.photos.map((photo) => (photo.id === photoId ? { ...photo, caption } : photo)) }
       : album)));
-  };
-
-  const step = (albumId: string, count: number, delta: number) => {
-    setSlides((current) => ({ ...current, [albumId]: (((current[albumId] ?? 0) + delta) % count + count) % count }));
   };
 
   const pendingAlbum = pending && albums.find((a) => a.id === pending.albumId);
@@ -182,7 +167,7 @@ export function AlbumScreen() {
         </div>
       </header>
 
-      <section className="card letter">
+      <section className="card glow letter" onPointerMove={glowFollow}>
         <span className="eyebrow">Una lettera · i primi sei mesi</span>
         <h2>Per la mia Mary</h2>
         {ALBUM_LETTER.map((paragraph) => <p key={paragraph.slice(0, 24)}>{paragraph}</p>)}
@@ -198,84 +183,30 @@ export function AlbumScreen() {
           <input aria-label="Descrizione" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Descrizione" />
           <input aria-label="Emoji" className="emoji-input" value={form.emoji} maxLength={4} onChange={(e) => setForm({ ...form, emoji: e.target.value })} />
         </div>
-        <button type="button" className="pill-button wide gold" disabled={!form.title.trim()} onClick={createAlbum}>Crea album</button>
+        <button type="button" className="pill-button gold wide" disabled={!form.title.trim()} onClick={createAlbum}>Crea album</button>
       </section>
 
       {albums.length === 0 && (
         <div className="empty"><span>📸</span><h2>Nessun album ancora</h2><p>Inizia a raccogliere i vostri ricordi creando il primo album.</p></div>
       )}
 
-      {albums.map((album, index) => {
-        const photos = album.photos;
-        const active = photos.length ? Math.min(slides[album.id] ?? 0, photos.length - 1) : 0;
-        const photo = photos[active];
-        return (
-          <section className="card album-card" key={album.id}>
-            <div className="album-head">
-              <span className="album-emoji" aria-hidden="true">{album.emoji || '📍'}</span>
-              <div className="album-title">
-                {editingId === album.id ? (
-                  <input autoFocus aria-label="Titolo" value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && rename(album.id)} onBlur={() => rename(album.id)} />
-                ) : (
-                  <h2>{album.title}</h2>
-                )}
-                {album.description && <p>{album.description}</p>}
-              </div>
-            </div>
-            <div className="album-tools">
-              <button type="button" className="icon-button" aria-label="Rinomina album" onClick={() => { setEditingId(album.id); setDraft(album.title); }}><Pencil size={14} /></button>
-              <button type="button" className="icon-button" aria-label="Sposta su" disabled={index === 0} onClick={() => move(index, -1)}><ChevronUp size={15} /></button>
-              <button type="button" className="icon-button" aria-label="Sposta giù" disabled={index === albums.length - 1} onClick={() => move(index, 1)}><ChevronDown size={15} /></button>
-              <button type="button" className="icon-button danger" aria-label="Elimina album" onClick={() => setPending({ kind: 'album', albumId: album.id })}><Trash2 size={14} /></button>
-              <label className={`pill-button small upload ${uploading ? 'disabled' : ''}`}>
-                <Upload size={14} /> {uploading ? 'Carico…' : 'Aggiungi foto'}
-                <input type="file" accept="image/*" multiple disabled={uploading} onChange={(e) => { if (e.target.files?.length) void addPhotos(album.id, Array.from(e.target.files)); e.currentTarget.value = ''; }} />
-              </label>
-            </div>
-
-            {!photo ? (
-              <p className="empty-photos">Ancora nessuna foto in questo album.</p>
-            ) : (
-              <>
-                <div
-                  className="carousel"
-                  onTouchStart={(e) => { e.currentTarget.dataset.x = String(e.touches[0].clientX); }}
-                  onTouchEnd={(e) => {
-                    const delta = e.changedTouches[0].clientX - Number(e.currentTarget.dataset.x || 0);
-                    if (Math.abs(delta) > 40) step(album.id, photos.length, delta < 0 ? 1 : -1);
-                  }}
-                >
-                  <AnimatePresence mode="wait">
-                    <motion.img key={photo.id} src={photo.data} alt={photo.caption || `Ricordo ${active + 1}`} loading="lazy" initial={{ opacity: 0, scale: 1.02 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} />
-                  </AnimatePresence>
-                  <div className="carousel-caption">
-                    <span>{photo.caption || 'Momento speciale ❤️'}</span>
-                    <small>{photo.createdAt ? formatDate(photo.createdAt) : 'Ricordo'}</small>
-                  </div>
-                  {photos.length > 1 && (
-                    <>
-                      <button type="button" className="carousel-arrow left" aria-label="Foto precedente" onClick={() => step(album.id, photos.length, -1)}><ChevronLeft size={20} /></button>
-                      <button type="button" className="carousel-arrow right" aria-label="Foto successiva" onClick={() => step(album.id, photos.length, 1)}><ChevronRight size={20} /></button>
-                    </>
-                  )}
-                  <button type="button" className="carousel-delete" aria-label="Elimina questa foto" onClick={() => setPending({ kind: 'photo', albumId: album.id, photoId: photo.id })}><Trash2 size={14} /></button>
-                </div>
-                {photos.length > 1 && (
-                  <div className="dots">
-                    {photos.map((p, i) => (
-                      <button key={p.id} type="button" className={i === active ? 'active' : ''} aria-label={`Mostra foto ${i + 1}`} onClick={() => setSlides((c) => ({ ...c, [album.id]: i }))} />
-                    ))}
-                  </div>
-                )}
-                <label className="caption-editor">
-                  <small>Didascalia del ricordo</small>
-                  <input key={photo.id} defaultValue={photo.caption || ''} placeholder="Aggiungi una didascalia…" onBlur={(e) => setCaption(album.id, photo.id, e.target.value.trim())} />
-                </label>
-              </>
-            )}
-          </section>
-        );
-      })}
+      <div className="album-grid">
+        {albums.map((album, index) => (
+          <AlbumCard
+            key={album.id}
+            album={album}
+            index={index}
+            count={albums.length}
+            uploading={uploading}
+            onMove={(delta) => move(index, delta)}
+            onRename={(title) => rename(album.id, title)}
+            onDelete={() => setPending({ kind: 'album', albumId: album.id })}
+            onDeletePhoto={(photoId) => setPending({ kind: 'photo', albumId: album.id, photoId })}
+            onUpload={(files) => void addPhotos(album.id, files)}
+            onCaption={(photoId, caption) => setCaption(album.id, photoId, caption)}
+          />
+        ))}
+      </div>
 
       <Sheet open={pending !== null} onClose={() => setPending(null)} label="Conferma eliminazione">
         <span className="eyebrow">Conferma eliminazione</span>
@@ -287,5 +218,108 @@ export function AlbumScreen() {
         </div>
       </Sheet>
     </div>
+  );
+}
+
+// One album: snap-scrolling photo track with light parallax, dots, arrows, and tools.
+function AlbumCard({ album, index, count, uploading, onMove, onRename, onDelete, onDeletePhoto, onUpload, onCaption }: {
+  album: Album; index: number; count: number; uploading: boolean;
+  onMove: (delta: number) => void; onRename: (title: string) => void; onDelete: () => void;
+  onDeletePhoto: (photoId: string) => void; onUpload: (files: File[]) => void; onCaption: (photoId: string, caption: string) => void;
+}) {
+  const [active, setActive] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(album.title);
+  const track = useRef<HTMLDivElement>(null);
+  const photos = album.photos;
+
+  // Keep the newest photo in view after an upload.
+  useEffect(() => {
+    const el = track.current;
+    if (el) el.scrollTo({ left: active * el.clientWidth, behavior: 'auto' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photos.length]);
+
+  const onScroll = () => {
+    const el = track.current;
+    if (!el) return;
+    const w = el.clientWidth || 1;
+    const idx = Math.round(el.scrollLeft / w);
+    if (idx !== active) setActive(idx);
+    // Parallax: each slide reports how far it is from the centre (-1 … 1).
+    Array.from(el.children).forEach((child) => {
+      const slide = child as HTMLElement;
+      const offset = Math.max(-1, Math.min(1, (slide.offsetLeft - el.scrollLeft) / w));
+      slide.style.setProperty('--o', offset.toFixed(3));
+    });
+  };
+
+  const go = (idx: number) => {
+    const el = track.current;
+    if (el) el.scrollTo({ left: idx * el.clientWidth, behavior: 'smooth' });
+  };
+
+  const current = photos[Math.min(active, Math.max(0, photos.length - 1))];
+
+  return (
+    <section className="card album-card glow" onPointerMove={glowFollow}>
+      <div className="album-head">
+        <span className="album-emoji" aria-hidden="true">{album.emoji || '📍'}</span>
+        <div className="album-title">
+          {editing ? (
+            <input autoFocus aria-label="Titolo" value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { setEditing(false); onRename(draft); } }} onBlur={() => { setEditing(false); onRename(draft); }} />
+          ) : (
+            <h2>{album.title}</h2>
+          )}
+          {album.description && <p>{album.description}</p>}
+        </div>
+      </div>
+      <div className="album-tools">
+        <button type="button" className="icon-button" aria-label="Rinomina album" onClick={() => { setDraft(album.title); setEditing(true); }}><Pencil size={14} /></button>
+        <button type="button" className="icon-button" aria-label="Sposta su" disabled={index === 0} onClick={() => onMove(-1)}><ChevronUp size={15} /></button>
+        <button type="button" className="icon-button" aria-label="Sposta giù" disabled={index === count - 1} onClick={() => onMove(1)}><ChevronDown size={15} /></button>
+        <button type="button" className="icon-button danger" aria-label="Elimina album" onClick={onDelete}><Trash2 size={14} /></button>
+        <label className={`pill-button small upload ${uploading ? 'disabled' : ''}`}>
+          <Upload size={14} /> {uploading ? 'Carico…' : 'Foto'}
+          <input type="file" accept="image/*" multiple disabled={uploading} onChange={(e) => { if (e.target.files?.length) onUpload(Array.from(e.target.files)); e.currentTarget.value = ''; }} />
+        </label>
+      </div>
+
+      {!current ? (
+        <p className="empty-photos">Ancora nessuna foto in questo album.</p>
+      ) : (
+        <>
+          <div className="carousel">
+            <div className="carousel-track" ref={track} onScroll={onScroll}>
+              {photos.map((photo) => (
+                <div className="carousel-slide" key={photo.id}>
+                  <img src={photo.data} alt={photo.caption || 'Ricordo'} loading="lazy" />
+                </div>
+              ))}
+            </div>
+            <div className="carousel-caption">
+              <span>{current.caption || 'Momento speciale ❤️'}</span>
+              <small>{current.createdAt ? formatDate(current.createdAt) : 'Ricordo'}</small>
+            </div>
+            {photos.length > 1 && (
+              <>
+                <button type="button" className="carousel-arrow left" aria-label="Foto precedente" onClick={() => go(Math.max(0, active - 1))}><ChevronLeft size={20} /></button>
+                <button type="button" className="carousel-arrow right" aria-label="Foto successiva" onClick={() => go(Math.min(photos.length - 1, active + 1))}><ChevronRight size={20} /></button>
+              </>
+            )}
+            <button type="button" className="carousel-delete" aria-label="Elimina questa foto" onClick={() => onDeletePhoto(current.id)}><Trash2 size={14} /></button>
+          </div>
+          {photos.length > 1 && (
+            <div className="dots">
+              {photos.map((p, i) => <button key={p.id} type="button" className={i === active ? 'active' : ''} aria-label={`Mostra foto ${i + 1}`} onClick={() => go(i)} />)}
+            </div>
+          )}
+          <label className="caption-editor">
+            <small>Didascalia del ricordo</small>
+            <input key={current.id} defaultValue={current.caption || ''} placeholder="Aggiungi una didascalia…" onBlur={(e) => onCaption(current.id, e.target.value.trim())} />
+          </label>
+        </>
+      )}
+    </section>
   );
 }

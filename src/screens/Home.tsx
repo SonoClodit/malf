@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { ArrowUpRight, Sparkles } from 'lucide-react';
 import { DEDICATION, QUOTES, TOGETHER_SINCE_LABEL } from '../data/content';
 import { togetherStats } from '../lib/time';
+import { glowFollow } from '../lib/glow';
 import type { Route } from '../lib/router';
 import { PalazzoStage } from './Palazzo';
 import type { Zone } from '../scene/Palazzo';
 
-const HUB: { to: Route; emoji: string; title: string; tag: string; text: string }[] = [
-  { to: '/album', emoji: '📸', title: 'Malf Album', tag: "6 mesi d'amore", text: 'I nostri ricordi, le foto e i caroselli dei viaggi a Trieste e Brescia.' },
-  { to: '/bistro', emoji: '🍽️', title: 'Malf Bistrot', tag: 'Ristorante esclusivo', text: 'Il menù della nostra cena a due, con i piatti del momento.' },
+const TILES: { to: Route; emoji: string; title: string; tag: string; text: string }[] = [
+  { to: '/album', emoji: '📸', title: 'Malf Album', tag: "6 mesi d'amore", text: 'Ricordi, foto e i caroselli dei viaggi a Trieste e Brescia.' },
+  { to: '/bistro', emoji: '🍽️', title: 'Malf Bistrot', tag: 'Ristorante', text: 'Il menù della nostra cena a due, e gli ordini in cucina.' },
 ];
-
 const HEARTS = ['❤️', '💖', '✨', '🌟', '💫', '🌹'];
 
 export function Home({ night, onNavigate }: { night: boolean; onNavigate: (to: Route) => void }) {
@@ -34,7 +34,7 @@ export function Home({ night, onNavigate }: { night: boolean; onNavigate: (to: R
   const nextQuote = () => setQuoteIndex((current) => (current + 1 + Math.floor(Math.random() * (QUOTES.length - 1))) % QUOTES.length);
   const quote = QUOTES[quoteIndex];
 
-  // The rooftop of the palazzo is the Universe itself: tapping it brings the counter into view.
+  // The rooftop of the palazzo is the Universe itself: after the flight, the counter comes into view.
   const onZone = (zone: Zone) => {
     if (zone === 'universe') universeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     else onNavigate(zone === 'album' ? '/album' : '/bistro');
@@ -58,41 +58,40 @@ export function Home({ night, onNavigate }: { night: boolean; onNavigate: (to: R
 
       <PalazzoStage night={night} onZone={onZone} />
 
-      <section className="card time-card" ref={universeRef}>
-        <span className="eyebrow">Dal {TOGETHER_SINCE_LABEL}</span>
-        <strong className="time-count">{days.toLocaleString('it-IT')}</strong>
-        <b>giorni insieme</b>
-        <div className="time-meta"><span>{months} mesi</span><span aria-hidden="true">·</span><span>ogni giorno è un nuovo ricordo</span></div>
-      </section>
+      <div className="bento">
+        <section className="card glow span-2 time-card" ref={universeRef} onPointerMove={glowFollow}>
+          <span className="eyebrow">Dal {TOGETHER_SINCE_LABEL}</span>
+          <strong className="time-count">{days.toLocaleString('it-IT')}</strong>
+          <b>giorni insieme</b>
+          <div className="time-meta"><span>{months} mesi</span><span aria-hidden="true">·</span><span>ogni giorno è un nuovo ricordo</span></div>
+        </section>
 
-      <section className="card quote-card" aria-live="polite">
-        <div className="eyebrow"><Sparkles size={13} /> Sorpresa del giorno</div>
-        <blockquote>“{quote.quote}”</blockquote>
-        <p>{quote.sub}</p>
-        <button type="button" className="pill-button" onClick={nextQuote}>✧ Nuova frase</button>
-      </section>
-
-      <section className="hub" aria-label="Dove andiamo">
-        <span className="eyebrow">Dove andiamo</span>
-        <h2>Le nostre stanze <em>✦</em></h2>
-        {HUB.map((item) => (
-          <button key={item.to} type="button" className="hub-card" onClick={() => onNavigate(item.to)}>
-            <span className="hub-emoji" aria-hidden="true">{item.emoji}</span>
-            <span className="hub-copy"><b>{item.title}</b><small>{item.tag}</small><span>{item.text}</span></span>
-            <span className="hub-arrow" aria-hidden="true">→</span>
+        {TILES.map((tile) => (
+          <button key={tile.to} type="button" className="card glow bento-tile" onPointerMove={glowFollow} onClick={() => onNavigate(tile.to)}>
+            <span className="hub-emoji" aria-hidden="true">{tile.emoji}</span>
+            <span><small>{tile.tag}</small><b>{tile.title}</b></span>
+            <span>{tile.text}</span>
+            <ArrowUpRight className="arrow" size={18} aria-hidden="true" />
           </button>
         ))}
-      </section>
 
-      <section className="card dedication">
-        <span className="eyebrow">Una dedica · per Mary</span>
-        <h2>Per la mia Mary</h2>
-        {DEDICATION.map((paragraph) => <p key={paragraph.slice(0, 24)}>{paragraph}</p>)}
-        <strong>Mary, ti amo.</strong>
-      </section>
+        <section className="card glow span-2 quote-card" aria-live="polite" onPointerMove={glowFollow}>
+          <div className="eyebrow"><Sparkles size={13} /> Sorpresa del giorno</div>
+          <blockquote>“{quote.quote}”</blockquote>
+          <p>{quote.sub}</p>
+          <button type="button" className="pill-button small" onClick={nextQuote}>✧ Nuova frase</button>
+        </section>
+
+        <section className="card glow span-2 dedication" onPointerMove={glowFollow}>
+          <span className="eyebrow">Una dedica · per Mary</span>
+          <h2>Per la mia Mary</h2>
+          {DEDICATION.map((paragraph) => <p key={paragraph.slice(0, 24)}>{paragraph}</p>)}
+          <strong>Mary, ti amo.</strong>
+        </section>
+      </div>
 
       <div className="hearts-action">
-        <button type="button" className="pill-button wide" onClick={() => setHearts(true)}>♡ Pioggia di cuori per Mary</button>
+        <button type="button" className="pill-button" onClick={() => setHearts(true)}>♡ Pioggia di cuori per Mary</button>
       </div>
     </div>
   );

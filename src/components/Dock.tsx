@@ -8,6 +8,7 @@ const ITEMS: { to: Route; label: string; icon: LucideIcon }[] = [
   { to: '/bistro', label: 'Bistrot', icon: Utensils },
 ];
 
+// Floating glass dock. The active pill is a shared layout element that springs between tabs.
 export function Dock({ active, onNavigate }: { active: Route; onNavigate: (to: Route) => void }) {
   return (
     <nav className="dock" aria-label="Navigazione MALF">
@@ -16,7 +17,7 @@ export function Dock({ active, onNavigate }: { active: Route; onNavigate: (to: R
         return (
           <button key={to} type="button" className={isActive ? 'dock-item active' : 'dock-item'} onClick={() => onNavigate(to)} aria-current={isActive ? 'page' : undefined}>
             <span className="dock-icon">
-              {isActive && <motion.span layoutId="dock-indicator" className="dock-indicator" transition={{ type: 'spring', stiffness: 320, damping: 30 }} />}
+              {isActive && <motion.span layoutId="dock-indicator" className="dock-indicator" transition={{ type: 'spring', stiffness: 320, damping: 32, mass: 0.8 }} />}
               <Icon size={18} strokeWidth={1.8} />
             </span>
             <small>{label}</small>
