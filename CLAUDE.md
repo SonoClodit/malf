@@ -36,7 +36,7 @@ src/
   styles.css            design system (tutto il CSS)
   lib/                  router (History API), api (client), storage, time, image
   data/                 content.ts (testi, frasi, dedica), menu.ts (menù)
-  components/           Dock, Sheet (pannello dal basso), AudioPlayer, ErrorBoundary
+  components/           Dock, Sheet (pannello dal basso), AudioPlayer, ErrorBoundary, CategoryBar (barra categorie fissa, sticky)
   components/Stagger.tsx  ingresso a cascata con motion/react (staggerChildren); data-static esclude un figlio
   screens/              Home (palazzo a tutto schermo), Album, Bistro, Rooftop
   scene/Palazzo.tsx     scena 3D (react-three-fiber), cielo di giorno a gradiente

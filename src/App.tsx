@@ -16,7 +16,6 @@ const TITLES: Record<Route, string> = { '/': 'MALF CITY', '/album': 'Lo Studio',
 export function App() {
   const [route, navigate] = useRoute();
   const [now, setNow] = useState(() => new Date());
-  const [overlayHost, setOverlayHost] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 60_000);
@@ -47,11 +46,10 @@ export function App() {
           >
             {route === '/' && <HomeScreen onNavigate={navigate} />}
             {route === '/album' && <div className="screen"><AlbumScreen /></div>}
-            {route === '/bistro' && <div className="screen"><BistroScreen overlayHost={overlayHost} /></div>}
+            {route === '/bistro' && <div className="screen"><BistroScreen /></div>}
             {route === '/rooftop' && <div className="screen"><RooftopScreen /></div>}
           </motion.div>
         </AnimatePresence>
-        <div className="stage-overlay" ref={setOverlayHost} />
       </main>
 
       <footer className="bottom">

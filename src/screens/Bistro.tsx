@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { glowFollow } from '../lib/glow';
 import { Stagger } from '../components/Stagger';
-import { CategoryPill } from '../components/CategoryPill';
+import { CategoryBar } from '../components/CategoryBar';
 import { MalfLogo } from '../components/MalfLogo';
 import { BISTRO_GALLERY } from '../data/content';
 import { MENU, type Dish } from '../data/menu';
@@ -16,7 +16,7 @@ const priceLabel = (dish: Dish, qty = 1) => dish.freeLabel || baci(dish.price * 
 const POLL_MS = 10_000;
 const HEARTS = ['💖', '🌹', '💕', '🌸', '💗', '🌷', '💘', '🌺', '❤️', '🌼'];
 
-export function BistroScreen({ overlayHost }: { overlayHost: HTMLElement | null }) {
+export function BistroScreen() {
   const room = localStorage.getItem(STORAGE.roomKey) || DEFAULT_ROOM_KEY;
   const [cart, setCart] = useState<Record<string, number>>({});
   const [custom, setCustom] = useState<Dish[]>([]);
@@ -140,6 +140,11 @@ export function BistroScreen({ overlayHost }: { overlayHost: HTMLElement | null 
       </section>
 
 
+      <CategoryBar data-static
+        titles={MENU.map((section) => section.title)}
+        active={activeSection}
+        onSelect={(title) => { setActiveSection(title); document.getElementById(`menu-${encodeURIComponent(title)}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
+      />
       {MENU.map((section) => (
         <section className="menu-section card" id={`menu-${encodeURIComponent(section.title)}`} key={section.title}>
           <h2>{section.title}</h2>
@@ -232,13 +237,6 @@ export function BistroScreen({ overlayHost }: { overlayHost: HTMLElement | null 
 
       </Stagger>
 
-      <CategoryPill
-        titles={MENU.map((section) => section.title)}
-        active={activeSection}
-        host={overlayHost}
-        bottomGap={count > 0 ? 96 : 8}
-        onSelect={(title) => { setActiveSection(title); document.getElementById(`menu-${encodeURIComponent(title)}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
-      />
 
       <Sheet open={detail !== undefined} onClose={() => setDetailId(null)} label={detail?.name ?? 'Dettaglio piatto'}>
         {detail && (
