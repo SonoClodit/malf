@@ -8,6 +8,7 @@ import { formatDate } from '../lib/time';
 import { glowFollow } from '../lib/glow';
 import { Sheet } from '../components/Sheet';
 import { Stagger } from '../components/Stagger';
+import { MalfLogo } from '../components/MalfLogo';
 
 type Pending = { kind: 'album'; albumId: string } | { kind: 'photo'; albumId: string; photoId: string };
 type Status = 'syncing' | 'synced' | 'local';
@@ -154,6 +155,7 @@ export function AlbumScreen() {
     <>
       <Stagger className="screen-inner album">
       <header className="hero">
+        <MalfLogo variant="full" className="section-logo" title="MALF" />
         <span className="eyebrow">Malf · studio photography</span>
         <h1>Il nostro <em>album.</em></h1>
         <p>Ogni fotografia tiene al sicuro un momento.</p>

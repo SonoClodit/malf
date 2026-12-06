@@ -333,3 +333,5 @@ em { color: var(--accent); }
 .splash { position: absolute; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: var(--burgundy-deep); }
 .splash-logo { width: min(240px, 62vw); height: auto; }
 .rooftop-logo { width: 116px; height: auto; align-self: center; margin-bottom: 4px; }
+.section-logo { width: 96px; height: auto; align-self: center; margin-bottom: 4px; }
+.bistro-logo { width: 168px; height: auto; margin: 4px auto 0; }

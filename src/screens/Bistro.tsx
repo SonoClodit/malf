@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { ChevronRight, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { glowFollow } from '../lib/glow';
 import { Stagger } from '../components/Stagger';
+import { MalfLogo } from '../components/MalfLogo';
 import { BISTRO_GALLERY } from '../data/content';
 import { MENU, type Dish } from '../data/menu';
 import { Sheet } from '../components/Sheet';
@@ -124,7 +125,7 @@ export function BistroScreen() {
       <header className="bistro-hero">
         <div className="bistro-hero-image"><img src="/media/hands.jpeg" alt="Le nostre mani intrecciate" /></div>
         <span className="eyebrow">Malf · food & moments</span>
-        <h1>Malf</h1>
+        <MalfLogo variant="full" className="bistro-logo" title="MALF" />
         <p className="script">Solo per Te</p>
         <p>Una serata speciale preparata con amore.</p>
       </header>
