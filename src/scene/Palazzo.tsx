@@ -119,28 +119,28 @@ function Zone3D({ zone, position, onZone, children }: { zone: Zone; position: [n
   );
 }
 
-// Pavement: a radial disc that fades to transparent at its rim, so no edge can show on the horizon.
+// Pavement: a lit, shadow-receiving disc. Its alpha is a grey radial map, so it fades to nothing at the
+// rim and no edge can show on the horizon. The colour is lifted from the sky so the sidewalk reads.
 function Pavement() {
-  const texture = useMemo(() => {
+  const alpha = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 256;
     canvas.height = 256;
     const ctx = canvas.getContext('2d');
     if (ctx) {
       const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-      g.addColorStop(0, 'rgba(42, 10, 20, 1)');
-      g.addColorStop(0.5, 'rgba(42, 10, 20, 0.9)');
-      g.addColorStop(0.85, 'rgba(42, 10, 20, 0.25)');
-      g.addColorStop(1, 'rgba(42, 10, 20, 0)');
+      g.addColorStop(0, 'rgb(255, 255, 255)');
+      g.addColorStop(0.3, 'rgb(255, 255, 255)');
+      g.addColorStop(1, 'rgb(0, 0, 0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 256, 256);
     }
     return new THREE.CanvasTexture(canvas);
   }, []);
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.355, 0]} renderOrder={-1}>
-      <planeGeometry args={[90, 90]} />
-      <meshBasicMaterial map={texture} transparent depthWrite={false} />
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.355, 0]} receiveShadow>
+      <planeGeometry args={[60, 60]} />
+      <meshStandardMaterial color="#4A2632" roughness={1} alphaMap={alpha} transparent depthWrite={false} />
     </mesh>
   );
 }
@@ -302,7 +302,7 @@ function Lighting() {
     <>
       <ambientLight intensity={0.32} color="#FFD9B0" />
       <hemisphereLight args={['#7A5A78', '#1A1218', 0.45]} />
-      <directionalLight position={[-6, 9, 4]} intensity={0.55} color="#F5C9B0" castShadow shadow-mapSize={[1024, 1024]} shadow-camera-far={28} shadow-bias={-0.0006} />
+      <directionalLight position={[-6, 9, 4]} intensity={0.55} color="#F5C9B0" castShadow shadow-mapSize={[1024, 1024]} shadow-camera-far={28} shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={9} shadow-camera-bottom={-9} shadow-bias={-0.0006} />
       <pointLight position={[-1.05, 0.2, 1.9]} color={PALETTE.candle} intensity={6} distance={4} decay={2} />
       <pointLight position={[1.05, 0.2, 1.9]} color={PALETTE.candle} intensity={7} distance={4} decay={2} />
     </>
