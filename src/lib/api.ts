@@ -57,3 +57,35 @@ export async function deletePhotoUrl(url: string): Promise<void> {
 export function keepStoredPhotos(albums: Album[]): Album[] {
   return albums.map((album) => ({ ...album, photos: album.photos.filter((photo) => photo.data.startsWith('/api/photo?')) }));
 }
+
+export type OrderStatus = 'nuovo' | 'in preparazione' | 'servito';
+export type OrderLine = { name: string; qty: number; price: number };
+export type Order = { id: string; createdAt: number; status: OrderStatus; lines: OrderLine[]; total: number };
+export const ORDER_STATUSES: OrderStatus[] = ['nuovo', 'in preparazione', 'servito'];
+
+export async function fetchOrders(room: string): Promise<{ orders: Order[]; updatedAt: number }> {
+  const response = await fetch(`/api/orders?${roomQuery(room)}`, { cache: 'no-store' });
+  if (!response.ok) throw new ApiError('Ordini non disponibili', response.status);
+  const payload = await response.json();
+  return { orders: Array.isArray(payload.orders) ? payload.orders : [], updatedAt: Number(payload.updatedAt) || 0 };
+}
+
+export async function sendOrder(room: string, lines: OrderLine[]): Promise<Order> {
+  const response = await fetch(`/api/orders?${roomQuery(room)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lines }),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new ApiError(payload.error || 'Ordine non inviato', response.status);
+  return payload.order as Order;
+}
+
+export async function setOrderStatus(room: string, id: string, status: OrderStatus): Promise<void> {
+  const response = await fetch(`/api/orders?${roomQuery(room)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, status }),
+  });
+  if (!response.ok) throw new ApiError('Aggiornamento non riuscito', response.status);
+}

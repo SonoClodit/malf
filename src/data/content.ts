@@ -45,6 +45,4 @@ export const BISTRO_GALLERY = [
   { id: 6, shape: 'frame-hexagon', rotate: '2deg' },
 ];
 
-export const ORDER_EMAIL = 'malfsoloperte@gmail.com';
-
 export const song = { videoId: '5ptdEemGjrQ', title: 'La nostra canzone' };

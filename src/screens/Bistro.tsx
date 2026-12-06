@@ -1,19 +1,27 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Minus, Plus, ShoppingBag, X } from 'lucide-react';
-import { BISTRO_GALLERY, ORDER_EMAIL } from '../data/content';
+import { BISTRO_GALLERY } from '../data/content';
 import { MENU, type Dish } from '../data/menu';
 import { Sheet } from '../components/Sheet';
+import { fetchOrders, ORDER_STATUSES, sendOrder, setOrderStatus, type Order, type OrderStatus } from '../lib/api';
+import { DEFAULT_ROOM_KEY, STORAGE } from '../lib/storage';
+import { formatDate } from '../lib/time';
 
 const baci = (n: number) => `${n} ${n === 1 ? 'bacio' : 'baci'}`;
 const priceLabel = (dish: Dish, qty = 1) => dish.freeLabel || baci(dish.price * qty);
+const POLL_MS = 10_000;
 
 export function BistroScreen() {
+  const room = localStorage.getItem(STORAGE.roomKey) || DEFAULT_ROOM_KEY;
   const [cart, setCart] = useState<Record<string, number>>({});
   const [custom, setCustom] = useState<Dish[]>([]);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
   const [newPrice, setNewPrice] = useState('');
-  const [ordered, setOrdered] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [ordersError, setOrdersError] = useState(false);
 
   const dishes = useMemo(() => Object.fromEntries([...MENU.flatMap((s) => s.items), ...custom].map((d) => [d.id, d])), [custom]);
   const lines = Object.entries(cart).filter(([, qty]) => qty > 0).map(([id, qty]) => ({ dish: dishes[id], qty })).filter((l) => l.dish);
@@ -21,8 +29,24 @@ export function BistroScreen() {
   const total = lines.reduce((sum, l) => sum + l.dish.price * l.qty, 0);
   const detail = detailId ? dishes[detailId] : undefined;
 
+  // Orders arrive in the app: both devices of the couple see the same list.
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const payload = await fetchOrders(room);
+        if (alive) { setOrders(payload.orders); setOrdersError(false); }
+      } catch {
+        if (alive) setOrdersError(true);
+      }
+    };
+    void load();
+    const id = window.setInterval(load, POLL_MS);
+    return () => { alive = false; window.clearInterval(id); };
+  }, [room]);
+
   const setQty = (id: string, qty: number) => {
-    setOrdered(false);
+    setNotice(null);
     setCart((current) => {
       const next = { ...current };
       if (qty <= 0) delete next[id]; else next[id] = qty;
@@ -41,22 +65,34 @@ export function BistroScreen() {
     setNewPrice('');
   };
 
-  const order = () => {
-    if (!count) return;
-    const body = [
-      'Nuovo ordine ricevuto da Malf – Solo per Te',
-      '',
-      'Dettagli ordine:',
-      ...lines.map(({ dish, qty }) => `• ${qty > 1 ? `${qty}× ` : ''}${dish.name} — ${dish.freeLabel ? 'Gratis' : baci(dish.price * qty)}`),
-      '',
-      `Totale: ${baci(total)} 💋`,
-      '',
-      'Con amore ❤️',
-    ].join('\n');
-    const subject = `Nuovo ordine da Malf – ${baci(total)}`;
-    window.location.href = `mailto:${ORDER_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setOrdered(true);
+  const order = async () => {
+    if (!count || sending) return;
+    setSending(true);
+    setNotice(null);
+    try {
+      const created = await sendOrder(room, lines.map(({ dish, qty }) => ({ name: dish.name, qty, price: dish.price })));
+      setOrders((current) => [created, ...current]);
+      setCart({});
+      setNotice({ kind: 'ok', text: `Ordine inviato 💋 Il conto è di ${baci(created.total)}. Lo chef ti aspetta ❤️` });
+    } catch {
+      setNotice({ kind: 'error', text: 'Ordine non inviato. La selezione è ancora qui: riprova tra un momento.' });
+    } finally {
+      setSending(false);
+    }
   };
+
+  const advance = async (orderId: string, status: OrderStatus) => {
+    const previous = orders;
+    setOrders((current) => current.map((o) => (o.id === orderId ? { ...o, status } : o)));
+    try {
+      await setOrderStatus(room, orderId, status);
+    } catch {
+      setOrders(previous);
+      setOrdersError(true);
+    }
+  };
+
+  const nextStatus = (status: OrderStatus): OrderStatus => ORDER_STATUSES[(ORDER_STATUSES.indexOf(status) + 1) % ORDER_STATUSES.length];
 
   return (
     <div className="screen-inner bistro">
@@ -137,10 +173,29 @@ export function BistroScreen() {
           </div>
         ))}
         <div className="order-total"><span>Totale</span><strong>💋 {baci(total)}</strong></div>
-        <button type="button" className="order-button" disabled={!count} onClick={order}>
-          <ShoppingBag size={18} /><span>Ordina la nostra serata · {count}</span><ChevronRight size={16} />
+        <button type="button" className="order-button" disabled={!count || sending} onClick={() => void order()}>
+          <ShoppingBag size={18} /><span>{sending ? 'Invio in corso…' : `Invia la nostra serata · ${count}`}</span><ChevronRight size={16} />
         </button>
-        {ordered && <p className="order-done"><strong>Ordine pronto 💋</strong> Il conto è di {baci(total)}. Lo chef ti aspetta ❤️<small>Invia l’email per confermare la serata.</small></p>}
+        {notice && <p className={notice.kind === 'ok' ? 'order-done' : 'notice'} role="status">{notice.text}</p>}
+      </section>
+
+      <section className="card kitchen" aria-label="Ordini ricevuti">
+        <span className="eyebrow">In cucina</span>
+        <h2>Gli ordini</h2>
+        {ordersError && <p className="notice">Ordini non aggiornati: riprovo tra poco.</p>}
+        {orders.length === 0 && !ordersError && <p className="empty-line">Nessuna serata ordinata ancora.</p>}
+        {orders.map((o) => (
+          <article className={`ticket status-${o.status.replace(' ', '-')}`} key={o.id}>
+            <div className="ticket-head">
+              <b>{formatDate(o.createdAt)}</b>
+              <button type="button" className="pill-button small" onClick={() => void advance(o.id, nextStatus(o.status))}>{o.status}</button>
+            </div>
+            <ul>
+              {o.lines.map((line, i) => <li key={i}><span>{line.qty > 1 ? `${line.qty}× ` : ''}{line.name}</span><b>{line.price === 0 ? 'Gratis' : baci(line.price * line.qty)}</b></li>)}
+            </ul>
+            <div className="ticket-total"><span>Totale</span><strong>💋 {baci(o.total)}</strong></div>
+          </article>
+        ))}
       </section>
 
       <footer className="bistro-footer">

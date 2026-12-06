@@ -6,7 +6,7 @@ Regole operative per questa repo (`SonoClodit/malf`, produzione `malfsite.vercel
 MALF è un'app per iPhone/iPad per due persone. Quattro schermate, ognuna su un URL proprio:
 - `/` **Home** (Universe): contatore dei giorni, frasi, dedica, "Dove andiamo".
 - `/album` **Album**: album fotografici condivisi tra due dispositivi, con lettera e didascalie.
-- `/bistro` **Bistrot**: menù a baci, ordine via email.
+- `/bistro` **Bistrot**: menù a baci. L'ordine arriva nell'app (`api/orders.js`) e compare in "Gli ordini" per entrambi, con stato nuovo → in preparazione → servito.
 - `/palazzo` **Palazzo**: palazzo 3D di New York (`MALF CITY`) con tre punti tappabili.
 
 ## Branch e deploy
@@ -28,6 +28,7 @@ src/
   scene/Palazzo.tsx     scena 3D (react-three-fiber)
 api/album.js            GET/PUT album per stanza (con controllo di concorrenza 409)
 api/photo.js            GET/PUT/DELETE foto (Vercel Blob privato)
+api/orders.js           GET/POST/PATCH ordini per stanza (Vercel Blob privato)
 public/                 manifest, icone, sw.js, media/ (foto)
 ```
 
@@ -43,5 +44,5 @@ public/                 manifest, icone, sw.js, media/ (foto)
 - **Luci:** massimo 5 `pointLight` nella scena. Preferire materiali emissive.
 - **Allocazioni nel loop:** nessun `new THREE.*` dentro `useFrame`. Usare costanti di modulo.
 - **Audio:** l'iframe YouTube vive nello shell e non si smonta mai. Nessun autoplay: si parte solo da un tap.
-- **Dati e privacy:** il codice coppia di default e l'email del Bistrot sono nel bundle per scelta. Non rimuoverli senza parlarne con l'utente. Nessun segreto nel client: le chiavi sono variabili Vercel.
+- **Dati e privacy:** il codice coppia di default è nel bundle per scelta. Non rimuoverlo senza parlarne con l'utente. Gli ordini non passano più per email. Nessun segreto nel client: le chiavi sono variabili Vercel.
 - **Stile:** italiano in UI. Palette: nero caldo, oro champagne, avorio, bordeaux. Niente viola o neon saturi. Animazioni con `motion/react` e rispetto di `prefers-reduced-motion`.
