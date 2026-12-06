@@ -56,6 +56,9 @@ scripts/                geometria e asset del logo (python + node)
 ## Regole
 - **Routing:** navigare con `navigate()` da `lib/router.ts`. Nessun `href` verso route interne. `vercel.json` riscrive tutto su `index.html`, tranne `/api/*`.
 - **Home senza siti personali:** non aggiungere sezioni o funzioni per link manuali.
+- **iOS, bordo inferiore:** nell'app da Home il viewport può essere più corto dello schermo. `src/lib/viewport.ts` misura la differenza (solo in modalità app) e la espone come `--viewport-gap`; `.app`, `.stage` e `.bottom` scendono di quella quantità. Non sostituire con valori fissi.
+- **iOS, bordo superiore:** la topbar deve avere uno sfondo pieno (anche in home): con uno sfondo trasparente Safari sfuma il contenuto sotto la barra di stato. La sfumatura verso la scena sta nel `::after` sotto la topbar. `theme-color` = colore della topbar.
+- **Diagnostica:** cinque tocchi sulla data in topbar aprono le misure reali del dispositivo (`ViewportDebug`).
 - **Nebbia della scena:** `fog` abbinato al colore dell'orizzonte in entrambi i temi (12–30 unità): sfuma il bordo del piano senza schiarire il palazzo.
 - **Dati Album:** l'album salva solo URL `/api/photo?...`, mai base64. Il backend rifiuta tutto il resto. Le scritture inviano `x-expected-updated-at`; su 409 il client ricarica e avvisa.
 - **Palazzo 3D:** montato solo sulla home (`HomeScreen`), a tutto schermo. Le etichette sono DOM (`.palazzo-badge`) proiettate dalle ancore 3D (`BadgeProjector`). Il tap fa volare la camera verso la zona (~950 ms) poi naviga. Il cielo di giorno è un gradiente (`DaySky`) sui token: il `Sky` fisico con questo angolo di camera resta pallido.
