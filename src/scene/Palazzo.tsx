@@ -23,11 +23,15 @@ const PALETTE = {
 
 // Anchors are in building-local space (the group is offset by BASE_Y).
 const BASE_Y = -0.55;
+// Badge anchors: shopfronts sit on the sidewalk just under the windows (clear of signs and candlelight),
+// the rooftop anchor sits on the terrace deck, just over the parapet.
 const ANCHOR: Record<Zone, THREE.Vector3> = {
-  album: new THREE.Vector3(-1.05, 0.43, 1.9),
-  bistro: new THREE.Vector3(1.05, 0.43, 1.9),
-  universe: new THREE.Vector3(0, 3.95, 0),
+  album: new THREE.Vector3(-1.05, -0.27, 1.9),
+  bistro: new THREE.Vector3(1.05, -0.27, 1.9),
+  universe: new THREE.Vector3(0, 3.25, 0),
 };
+// Badge placement relative to its anchor: ground badges are centred on the point, rooftop badge sits above it.
+const BADGE_LIFT: Record<Zone, string> = { album: '-50%', bistro: '-50%', universe: '-115%' };
 export const ANCHOR_WORLD: Record<Zone, THREE.Vector3> = Object.fromEntries(
   (Object.keys(ANCHOR) as Zone[]).map((z) => [z, ANCHOR[z].clone().add(new THREE.Vector3(0, BASE_Y, 0))]),
 ) as Record<Zone, THREE.Vector3>;
@@ -209,8 +213,9 @@ function Building({ onZone }: { onZone: (z: Zone) => void }) {
       <Zone3D zone="bistro" position={[1.05, 0.48, 1.25]} onZone={onZone}>
         <mesh castShadow material={wall}><boxGeometry args={[1.5, 1.32, 0.18]} /></mesh>
         <mesh position={[0, -0.02, 0.1]} material={iron}><boxGeometry args={[1.2, 0.94, 0.05]} /></mesh>
-        <mesh position={[0, -0.35, 0.2]} castShadow><cylinderGeometry args={[0.38, 0.38, 0.045, 28]} /><meshStandardMaterial color="#8E5F48" roughness={0.5} /></mesh>
-        <mesh position={[0, -0.61, 0.2]}><cylinderGeometry args={[0.05, 0.07, 0.48, 10]} /><meshStandardMaterial color="#4E3129" /></mesh>
+        {/* table kept inside the shopfront depth: nothing pokes out of the facade */}
+        <mesh position={[0, -0.35, -0.02]} castShadow><cylinderGeometry args={[0.16, 0.16, 0.035, 24]} /><meshStandardMaterial color="#8E5F48" roughness={0.5} /></mesh>
+        <mesh position={[0, -0.61, -0.02]}><cylinderGeometry args={[0.03, 0.04, 0.48, 10]} /><meshStandardMaterial color="#4E3129" /></mesh>
         {[-0.23, 0.23].map((x) => (
           <mesh key={x} position={[x, -0.14, 0.22]} material={candle}><cylinderGeometry args={[0.03, 0.03, 0.2, 8]} /></mesh>
         ))}
@@ -218,14 +223,32 @@ function Building({ onZone }: { onZone: (z: Zone) => void }) {
       </Zone3D>
 
       {/* Rooftop: pergola with warm string lights */}
-      <Zone3D zone="universe" position={[0, 3.55, 0]} onZone={onZone}>
-        <mesh position={[0, -0.13, 0]} receiveShadow><boxGeometry args={[2.7, 0.12, 1.85]} /><meshStandardMaterial color="#5A3A34" roughness={0.8} /></mesh>
+      {/* Rooftop terrace: deck seated on the parapet (top at y 3.13), slim railing, pergola, one table, two stools */}
+      <Zone3D zone="universe" position={[0, 3.19, 0]} onZone={onZone}>
+        <mesh receiveShadow><boxGeometry args={[2.7, 0.12, 1.85]} /><meshStandardMaterial color="#5A3A34" roughness={0.8} /></mesh>
+        {/* railing: thin iron rail on posts around the deck edge */}
+        <mesh position={[0, 0.17, 0.915]} material={iron}><boxGeometry args={[2.7, 0.03, 0.03]} /></mesh>
+        <mesh position={[0, 0.17, -0.915]} material={iron}><boxGeometry args={[2.7, 0.03, 0.03]} /></mesh>
+        <mesh position={[1.335, 0.17, 0]} material={iron}><boxGeometry args={[0.03, 0.03, 1.85]} /></mesh>
+        <mesh position={[-1.335, 0.17, 0]} material={iron}><boxGeometry args={[0.03, 0.03, 1.85]} /></mesh>
+        {[-1.335, 1.335].flatMap((x) => [-0.915, 0.915].map((z) => (
+          <mesh key={`${x}-${z}`} position={[x, 0.08, z]} material={iron}><boxGeometry args={[0.03, 0.18, 0.03]} /></mesh>
+        )))}
+        {/* pergola over the back of the deck */}
         {[-1.05, 1.05].map((x) => <mesh key={x} position={[x, 0.48, -0.58]} castShadow material={iron}><boxGeometry args={[0.07, 1.05, 0.07]} /></mesh>)}
         <mesh position={[0, 1.0, -0.58]} material={iron}><boxGeometry args={[2.2, 0.07, 0.07]} /></mesh>
         {bulbs.map((x, i) => <mesh key={i} position={[x * 0.62, 0.98 - Math.sin((x + 1.7) * 0.9) * 0.05, -0.58]} material={rooftopLight}><sphereGeometry args={[0.028, 8, 8]} /></mesh>)}
-        <mesh position={[0, 0.02, 0.35]}><cylinderGeometry args={[0.36, 0.36, 0.07, 28]} /><meshStandardMaterial color="#B98A6E" emissive={PALETTE.candle} emissiveIntensity={0.5} /></mesh>
-        <mesh position={[-0.65, 0.12, -0.18]} castShadow><boxGeometry args={[0.55, 0.22, 0.32]} /><meshStandardMaterial color="#4E3129" /></mesh>
-        <mesh position={[0.65, 0.12, -0.18]} castShadow><boxGeometry args={[0.55, 0.22, 0.32]} /><meshStandardMaterial color="#4E3129" /></mesh>
+        {/* low round table with a candle lantern */}
+        <mesh position={[0, 0.178, 0.3]} castShadow material={iron}><cylinderGeometry args={[0.025, 0.025, 0.235, 10]} /></mesh>
+        <mesh position={[0, 0.31, 0.3]} castShadow><cylinderGeometry args={[0.2, 0.2, 0.03, 28]} /><meshStandardMaterial color="#8E5F48" roughness={0.5} /></mesh>
+        <mesh position={[0, 0.355, 0.3]} material={candle}><cylinderGeometry args={[0.04, 0.05, 0.08, 12]} /></mesh>
+        {/* two minimal stools */}
+        {[-0.45, 0.45].map((x) => (
+          <group key={x} position={[x, 0, 0.3]}>
+            <mesh position={[0, 0.09, 0]} material={iron}><cylinderGeometry args={[0.02, 0.02, 0.06, 10]} /></mesh>
+            <mesh position={[0, 0.15, 0]} castShadow material={iron}><cylinderGeometry args={[0.09, 0.09, 0.04, 20]} /></mesh>
+          </group>
+        ))}
       </Zone3D>
 
       {/* street lamps */}
@@ -298,7 +321,7 @@ function BadgeProjector({ refs }: { refs: Record<Zone, HTMLElement | null> }) {
       const max = Math.max(min, size.width - half - SCREEN_MARGIN);
       const x = Math.min(Math.max(raw, min), max);
       const y = (-tmpV.y * 0.5 + 0.5) * size.height;
-      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -115%)`;
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, ${BADGE_LIFT[zone]})`;
       el.style.opacity = tmpV.z > 1 ? '0' : '1';
     });
   });
