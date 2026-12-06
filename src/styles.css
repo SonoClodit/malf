@@ -141,8 +141,6 @@ em { color: var(--accent); }
 .palazzo-badge { position: absolute; left: 0; top: 0; pointer-events: auto; will-change: transform; }
 .palazzo-badge button { min-height: 46px; min-width: 44px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--r-pill); background: var(--glass-strong); box-shadow: var(--ring), var(--shadow); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; color: var(--text); transition: transform 0.25s var(--ease); }
 .palazzo-badge button:active { transform: scale(0.95); }
-.palazzo-hint { position: absolute; left: 16px; right: 16px; top: calc(env(safe-area-inset-top) + 66px); display: flex; justify-content: center; align-items: center; pointer-events: none; }
-.palazzo-hint .eyebrow { color: var(--text); background: var(--glass); padding: 7px 12px; border-radius: var(--r-pill); box-shadow: var(--ring); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
 .scene-fallback { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; color: var(--text); }
 .scene-fallback p { color: var(--text-2); max-width: 300px; font-size: 13px; }
 

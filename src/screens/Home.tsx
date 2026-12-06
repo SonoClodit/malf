@@ -30,7 +30,6 @@ export function HomeScreen({ onNavigate }: { onNavigate: (to: Route) => void }) 
       <ErrorBoundary fallback={<div className="scene-fallback"><span className="eyebrow">MALF CITY</span><p>Il palazzo non è disponibile su questo dispositivo. Usa le stanze dal menu in basso.</p></div>}>
         <PalazzoScene flyTo={flyTo} onZone={launch} badgeRefs={badgeRefs.current} />
       </ErrorBoundary>
-      <div className="palazzo-hint"><span className="eyebrow">MALF CITY · ruota e tocca</span></div>
       <div className="palazzo-badges">
         {BADGES.map((badge) => (
           <div key={badge.zone} className="palazzo-badge" ref={(el) => { badgeRefs.current[badge.zone] = el; }}>
