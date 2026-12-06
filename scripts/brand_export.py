@@ -3,16 +3,11 @@ import json, pathlib
 
 G = json.load(open('src/brand/geometry.json', encoding='utf-8'))
 IVORY, BURGUNDY, ROSE, DEEP = '#F9F4EA', '#451425', '#C5949E', '#3D1120'
-SHIFT = 'translate(-4 3)'
-
-
-def poly(polys):
-    return ' '.join('M' + ' L'.join(f'{x} {y}' for x, y in p) + ' Z' for p in polys)
 
 
 def mark(ink):
-    return (f'<g transform="{SHIFT}"><path d="{poly(G["monogram"]["M"])}" fill="{ink}"/>'
-            f'<path d="{poly(G["monogram"]["A"])}" fill="{ROSE}"/></g>')
+    return (f'<path d="{G["monogram"]["M"]}" fill="{ink}"/>'
+            f'<path d="{G["monogram"]["A"]}" fill="{ROSE}"/>')
 
 
 def svg(vb, body, label='MALF'):
@@ -26,8 +21,8 @@ def write(name, text):
     print('wrote', p)
 
 
-write('logo-full.svg', svg('0 36 200 176', mark(IVORY) + f'<path d="{G["wordmark"]["d"]}" fill="{IVORY}"/>'))
-write('logo-full-light.svg', svg('0 36 200 176', mark(BURGUNDY) + f'<path d="{G["wordmark"]["d"]}" fill="{BURGUNDY}"/>'))
+write('logo-full.svg', svg('0 38 200 174', mark(IVORY) + f'<path d="{G["wordmark"]["d"]}" fill="{IVORY}"/>'))
+write('logo-full-light.svg', svg('0 38 200 174', mark(BURGUNDY) + f'<path d="{G["wordmark"]["d"]}" fill="{BURGUNDY}"/>'))
 write('logo-monogram.svg', svg('0 0 200 200', mark(IVORY)))
 write('logo-monogram-light.svg', svg('0 0 200 200', mark(BURGUNDY)))
 icon_body = lambda ink, bg: (f'<rect width="200" height="200" rx="46" fill="{bg}"/>'

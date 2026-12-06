@@ -11,40 +11,10 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.transformPen import TransformPen
 
-# Monogram, raw coordinates (before the optical shift applied in the component).
-M_POLYS = [
-    # top serifs
-    [[26, 44], [48, 44], [48, 49], [26, 49]],
-    [[104, 44], [126, 44], [126, 49], [104, 49]],
-    # left stem (thin)
-    [[36, 49], [41, 49], [41, 146], [36, 146]],
-    # left diagonal (thick), top to the bottom apex
-    [[37, 49], [50, 49], [82, 146], [70, 146]],
-    # right diagonal (thick), apex to the top right
-    [[70, 146], [82, 146], [116, 49], [103, 49]],
-    # right stem (thin)
-    [[112, 49], [116, 49], [116, 146], [112, 146]],
-    # bottom serifs
-    [[62, 146], [90, 146], [90, 150], [62, 150]],
-]
-A_POLYS = [
-    # apex serif
-    [[120, 44], [142, 44], [142, 49], [120, 49]],
-    # left leg (thin)
-    [[126, 49], [131, 49], [100, 146], [95, 146]],
-    # right leg (thick)
-    [[136, 49], [147, 49], [176, 146], [165, 146]],
-    # crossbar, crossing the M's right stem
-    [[108, 107], [160, 107], [160, 112], [108, 112]],
-    # bottom serifs
-    [[88, 146], [108, 146], [108, 150], [88, 150]],
-    [[158, 146], [182, 146], [182, 150], [158, 150]],
-]
-
 FONT_PATH = '/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf'
 TEXT = 'MALF'
-CAP_TARGET = 30.0      # cap height of the wordmark, in logo units
-TRACKING = 0.2         # letter spacing, in em
+CAP_TARGET = 33.0      # cap height of the wordmark, in logo units
+TRACKING = 0.12        # letter spacing, in em
 BASELINE_Y = 200.0     # wordmark baseline in the full logo
 CANVAS_W = 200.0
 
@@ -76,11 +46,45 @@ def wordmark():
     return pen.getCommands(), bounds.bounds
 
 
+MONO_CAP = 88.0        # cap height of the monogram letters
+MONO_TOP = 56.0        # top of the monogram, centres it vertically on the 200 canvas
+A_OVERLAP = 0.46       # share of the A width that sits over the M right stem
+
+
+def glyph_outline(name, scale, x, y_base):
+    font = TTFont(FONT_PATH)
+    glyphs = font.getGlyphSet()
+    pen = SVGPathPen(glyphs)
+    tp = TransformPen(pen, (scale, 0, 0, -scale, x, y_base))
+    glyphs[name].draw(tp)
+    bp = BoundsPen(glyphs)
+    glyphs[name].draw(TransformPen(bp, (scale, 0, 0, -scale, x, y_base)))
+    return pen.getCommands(), bp.bounds
+
+
+def monogram():
+    font = TTFont(FONT_PATH)
+    cmap = font.getBestCmap()
+    cap = font['OS/2'].sCapHeight
+    scale = MONO_CAP / cap
+    hmtx = font['hmtx']
+    m_name, a_name = cmap[ord('M')], cmap[ord('A')]
+    m_w = hmtx[m_name][0] * scale
+    a_w = hmtx[a_name][0] * scale
+    total = m_w + a_w * (1 - A_OVERLAP)
+    x0 = (CANVAS_W - total) / 2
+    y_base = MONO_TOP + MONO_CAP
+    m_d, m_b = glyph_outline(m_name, scale, x0, y_base)
+    a_d, a_b = glyph_outline(a_name, scale, x0 + m_w - a_w * A_OVERLAP, y_base)
+    return m_d, a_d
+
+
 def main():
     d, bounds = wordmark()
+    m_d, a_d = monogram()
     data = {
         'canvas': CANVAS_W,
-        'monogram': {'M': M_POLYS, 'A': A_POLYS},
+        'monogram': {'M': m_d, 'A': a_d},
         'wordmark': {'d': d, 'bounds': bounds},
     }
     with open('src/brand/geometry.json', 'w', encoding='utf-8') as f:
