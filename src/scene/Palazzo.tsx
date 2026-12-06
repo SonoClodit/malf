@@ -280,14 +280,23 @@ function CameraRig({ flyTo }: { flyTo: Zone | null }) {
 }
 
 // Projects each zone anchor to screen space and moves the DOM badges there. No drei Html involved.
+// Keeps each badge fully inside the screen, however the palazzo is turned.
+const SCREEN_MARGIN = 14;
 function BadgeProjector({ refs }: { refs: Record<Zone, HTMLElement | null> }) {
   const { camera, size } = useThree();
+  // Badge widths are measured once per badge, not every frame, to avoid forcing layout in the loop.
+  const widths = useRef<Partial<Record<Zone, number>>>({});
   useFrame(() => {
     (Object.keys(ANCHOR_WORLD) as Zone[]).forEach((zone) => {
       const el = refs[zone];
       if (!el) return;
+      if (widths.current[zone] === undefined) widths.current[zone] = el.offsetWidth;
+      const half = (widths.current[zone] ?? 0) / 2;
       tmpV.copy(ANCHOR_WORLD[zone]).project(camera);
-      const x = (tmpV.x * 0.5 + 0.5) * size.width;
+      const raw = (tmpV.x * 0.5 + 0.5) * size.width;
+      const min = half + SCREEN_MARGIN;
+      const max = Math.max(min, size.width - half - SCREEN_MARGIN);
+      const x = Math.min(Math.max(raw, min), max);
       const y = (-tmpV.y * 0.5 + 0.5) * size.height;
       el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -115%)`;
       el.style.opacity = tmpV.z > 1 ? '0' : '1';
