@@ -54,7 +54,7 @@ em { color: var(--accent); }
 
 /* ---------- Shell ---------- */
 .app { position: relative; height: 100dvh; min-height: 540px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; isolation: isolate; overflow: hidden; background: var(--bg); }
-.ambient { position: absolute; inset: 0; z-index: -1; background: radial-gradient(120% 60% at 85% -10%, rgba(197, 148, 158, 0.14), transparent 60%), radial-gradient(90% 50% at 0% 110%, rgba(61, 17, 32, 0.9), transparent 60%), var(--bg); }
+.ambient { position: absolute; inset: 0; z-index: -1; background: var(--bg); }
 
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(env(safe-area-inset-top) + 10px) 18px 10px; }
 .brand-mark { width: 40px; height: 40px; flex-shrink: 0; }
@@ -66,11 +66,10 @@ em { color: var(--accent); }
 
 .stage { position: relative; min-height: 0; overflow: hidden; }
 /* Content fades out above the bottom bar instead of ending on a hard line across the screen. */
-.app:not(.route-home) .stage { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); }
 /* Home: the palazzo fills the screen (100dvh); topbar and bottom float above it. */
 .route-home { grid-template-rows: minmax(0, 1fr); }
 .route-home .stage { grid-row: 1; }
-.route-home .topbar { position: absolute; top: 0; left: 0; right: 0; z-index: 4; background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 78%, transparent), transparent); }
+.route-home .topbar { position: absolute; top: 0; left: 0; right: 0; z-index: 4; background: none; }
 .route-home .bottom { position: absolute; bottom: 0; left: 0; right: 0; z-index: 4; background: none; }
 .palazzo-full { position: absolute; inset: 0; background: var(--scene-bg); }
 .stage-view { position: absolute; inset: 0; }
