@@ -1,8 +1,6 @@
-// iOS Home Screen web apps with a translucent status bar can get a layout viewport that is
-// shorter than the physical screen, so `position: fixed; inset: 0` stops above the real bottom
-// edge and leaves an empty band. We measure that difference at runtime and expose it as
-// --viewport-gap; the shell, the stage and the bottom bar extend down by exactly that amount.
-// Outside standalone mode (Safari tabs, desktop) the gap is always 0.
+// Device metrics for the hidden diagnostic. On iOS the area below the layout viewport is not
+// drawable by the page (content pushed there is clipped), so the measured difference is only
+// reported, never used to move the layout. It stays available as --viewport-gap for inspection.
 
 type Navigator = globalThis.Navigator & { standalone?: boolean };
 

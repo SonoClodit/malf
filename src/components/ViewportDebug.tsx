@@ -9,7 +9,7 @@ export function ViewportDebug({ onClose }: { onClose: () => void }) {
     ['Schermo', `${m.screenHeight}px`],
     ['innerHeight', `${m.innerHeight}px`],
     ['visualViewport', `${m.visualHeight}px`],
-    ['Gap corretto', `${m.gap}px`],
+    ['Differenza schermo/viewport', `${m.gap}px`],
     ['Safe area alto', m.safeTop],
     ['Safe area basso', m.safeBottom],
     ['Pixel ratio', String(m.dpr)],
