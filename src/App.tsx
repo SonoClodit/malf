@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Dock } from './components/Dock';
 import { AudioPlayer } from './components/AudioPlayer';
+import { MalfLogo } from './components/MalfLogo';
+import { Splash } from './components/Splash';
 import { useRoute, type Route } from './lib/router';
 import { HomeScreen } from './screens/Home';
 import { RooftopScreen } from './screens/Rooftop';
@@ -25,8 +27,9 @@ export function App() {
   return (
     <div className={`app ${route === '/' ? 'route-home' : ''}`}>
       <div className="ambient" aria-hidden="true" />
+      <Splash />
       <header className="topbar">
-        <span className="brand" aria-hidden="true">M.</span>
+        <MalfLogo variant="monogram" className="brand-mark" title="MALF" />
         <div className="topbar-title"><b>{TITLES[route]}</b><small>{dateLabel}</small></div>
         <span className="brand-spacer" aria-hidden="true" />
       </header>

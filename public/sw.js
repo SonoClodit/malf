@@ -1,6 +1,6 @@
 // MALF service worker: caches the app shell and media. API data is network-first with an offline fallback.
-const CACHE = 'malf-v2';
-const SHELL = ['/', '/manifest.webmanifest', '/favicon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png'];
+const CACHE = 'malf-v3';
+const SHELL = ['/', '/manifest.webmanifest', '/favicon.svg', '/icons/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));

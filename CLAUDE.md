@@ -15,10 +15,17 @@ MALF è un'app per iPhone/iPad per due persone. Quattro schermate, ognuna su un 
 - Non modificare progetti Vercel, DNS o storage Blob senza richiesta esplicita.
 - `menu/malf-menu/` è un progetto TanStack separato (Lovable): non toccarlo da questa root.
 
+## Identità visiva (brand)
+- Riferimento: `brand/brand-reference.jpg` (tavola MALF IDENTITÀ VISIVA). Il logo è una ricostruzione geometrica a mano, non un tracciato del file originale.
+- Colori ufficiali: burgundy profondo `#3D1120` / `#2A0A14`, burgundy `#451425`, avorio caldo `#F9F4EA`, malva antico `#C5949E`.
+- Geometria unica in `scripts/brand_geometry.py` (genera `src/brand/geometry.json`). Gli SVG pubblici li genera `scripts/brand_export.py`; i PNG/ICO li genera `scripts/brand_render.cjs` (Chromium).
+- Componente `<MalfLogo variant="full|monogram|icon" tone="dark|light" />`: topbar = monogramma, splash = logo completo, Rooftop = logo completo.
+- Asset: `public/icons/` (apple-touch, 192, 512, maskable, SVG), `public/favicon.svg`/`.ico`, `public/og-image.png`.
+- Per rigenerare: `python3 scripts/brand_geometry.py && python3 scripts/brand_export.py && node scripts/brand_render.cjs`.
+
 ## Tema e design
 - Solo modalità notte, fissa. Nessun selettore di tema, nessun codice per il giorno.
-- Palette "Romantic Midnight & Candlelight" in `src/styles.css` (`:root`): velluto prugna `#110B0E`, glass caldo, testo avorio/champagne, accento rosa-oro `#E07A86` e bagliore candela `#F4B860`.
-- La scena 3D usa la stessa palette in `PALETTE` (`src/scene/Palazzo.tsx`): luci ambra-candela nelle vetrine, insegne rosa-oro.
+- Token in `src/styles.css` (`:root`) allineati alla tavola: sfondo burgundy profondo, card in vetro bordeaux, testo avorio, accento malva antico. Le luci della scena (`PALETTE` in `src/scene/Palazzo.tsx`) restano ambra-candela nelle vetrine.
 - Skill locali in `.claude/skills/` (frontend-design, ui-ux-pro-max, r3f-spatial-craft, motion-microinteractions): guide di progetto, non versioni ufficiali.
 
 ## Struttura
@@ -36,7 +43,9 @@ src/
 api/album.js            GET/PUT album per stanza (con controllo di concorrenza 409)
 api/photo.js            GET/PUT/DELETE foto (Vercel Blob privato)
 api/orders.js           GET/POST/PATCH ordini per stanza (Vercel Blob privato)
-public/                 manifest, icone, sw.js, media/ (foto)
+public/                 manifest, icone (icons/), favicon, og-image, sw.js, media/ (foto)
+brand/                  riferimento visivo del brand
+scripts/                geometria e asset del logo (python + node)
 ```
 
 ## Verifica obbligatoria prima di considerare un task concluso
@@ -55,4 +64,4 @@ public/                 manifest, icone, sw.js, media/ (foto)
 - **Allocazioni nel loop:** nessun `new THREE.*` dentro `useFrame`. Usare costanti di modulo.
 - **Audio:** l'iframe YouTube vive nello shell e non si smonta mai. Nessun autoplay: si parte solo da un tap.
 - **Dati e privacy:** il codice coppia di default è nel bundle per scelta. Non rimuoverlo senza parlarne con l'utente. Gli ordini non passano più per email. Nessun segreto nel client: le chiavi sono variabili Vercel.
-- **Stile:** italiano in UI. Palette notturna romantica (vedi sopra). Niente blu freddo, niente rosa fluo. Animazioni con `motion/react` e rispetto di `prefers-reduced-motion`.
+- **Stile:** italiano in UI. Palette del brand (vedi sopra). Niente blu freddo, niente rosa fluo. Animazioni con `motion/react` e rispetto di `prefers-reduced-motion`.

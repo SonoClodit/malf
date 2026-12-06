@@ -4,6 +4,7 @@ import { DEDICATION, QUOTES, TOGETHER_SINCE_LABEL } from '../data/content';
 import { togetherStats } from '../lib/time';
 import { glowFollow } from '../lib/glow';
 import { Stagger } from '../components/Stagger';
+import { MalfLogo } from '../components/MalfLogo';
 
 const HEARTS = ['❤️', '💖', '✨', '🌟', '💫', '🌹'];
 
@@ -39,6 +40,7 @@ export function RooftopScreen() {
       )}
       <Stagger className="screen-inner rooftop">
         <header className="hero">
+          <MalfLogo variant="full" className="rooftop-logo" title="MALF" />
           <span className="eyebrow">Malf · our little universe</span>
           <h1>Il tetto, <em>il nostro mondo.</em></h1>
           <p>Il tempo passa. I momenti restano.</p>

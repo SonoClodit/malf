@@ -5,19 +5,20 @@ import * as THREE from 'three';
 
 export type Zone = 'album' | 'bistro' | 'universe';
 
-// Night-only palette: velvet plum sky, espresso stone, candlelight glow.
+// Night-only palette from the MALF identity: burgundy depth, dusty rose, warm ivory, candlelight.
 const PALETTE = {
-  skyTop: '#1B1126',
-  horizon: '#2A1A26',
-  wall: '#4A2F34',
-  trim: '#D9B38C',
-  stone: '#241A1E',
-  iron: '#15101A',
-  glass: '#2B1F2A',
+  skyTop: '#2A0A14',
+  horizon: '#3D1120',
+  wall: '#4A1A2A',
+  trim: '#E9D9C8',
+  stone: '#241017',
+  iron: '#1A0A10',
+  glass: '#2B1A22',
   candle: '#FFB86C',
-  rose: '#E9A4A8',
-  gold: '#F4B860',
-  ground: '#1C1319',
+  rose: '#C5949E',
+  roseLight: '#E2BCC3',
+  ivory: '#F9F4EA',
+  ground: '#2A0A14',
 };
 
 // Anchors are in building-local space (the group is offset by BASE_Y).
@@ -81,9 +82,9 @@ function useSignTexture(text: string) {
     canvas.height = 128;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      ctx.fillStyle = '#1E1119';
+      ctx.fillStyle = PALETTE.skyTop;
       ctx.fillRect(0, 0, 512, 128);
-      ctx.strokeStyle = PALETTE.gold;
+      ctx.strokeStyle = PALETTE.roseLight;
       ctx.lineWidth = 6;
       ctx.strokeRect(10, 10, 492, 108);
       ctx.fillStyle = PALETTE.rose;
@@ -125,7 +126,7 @@ function Building({ onZone }: { onZone: (z: Zone) => void }) {
   const trim = useMemo(() => new THREE.MeshStandardMaterial({ color: PALETTE.trim, roughness: 0.6 }), []);
   const iron = useMemo(() => new THREE.MeshStandardMaterial({ color: PALETTE.iron, roughness: 0.5, metalness: 0.6 }), []);
   const candle = useMemo(() => new THREE.MeshStandardMaterial({ color: '#FFE0B0', emissive: PALETTE.candle, emissiveIntensity: 2.6 }), []);
-  const rooftopLight = useMemo(() => new THREE.MeshStandardMaterial({ color: '#FFD9A8', emissive: PALETTE.gold, emissiveIntensity: 3.2 }), []);
+  const rooftopLight = useMemo(() => new THREE.MeshStandardMaterial({ color: '#FFD9A8', emissive: PALETTE.candle, emissiveIntensity: 3.2 }), []);
   const albumSign = useSignTexture('MALF STUDIO');
   const bistroSign = useSignTexture('BISTROT');
   const windowsUpper = [-1.42, -0.48, 0.48, 1.42];
@@ -196,7 +197,7 @@ function Building({ onZone }: { onZone: (z: Zone) => void }) {
         {[-1.05, 1.05].map((x) => <mesh key={x} position={[x, 0.48, -0.58]} castShadow material={iron}><boxGeometry args={[0.07, 1.05, 0.07]} /></mesh>)}
         <mesh position={[0, 1.0, -0.58]} material={iron}><boxGeometry args={[2.2, 0.07, 0.07]} /></mesh>
         {bulbs.map((x, i) => <mesh key={i} position={[x * 0.62, 0.98 - Math.sin((x + 1.7) * 0.9) * 0.05, -0.58]} material={rooftopLight}><sphereGeometry args={[0.028, 8, 8]} /></mesh>)}
-        <mesh position={[0, 0.02, 0.35]}><cylinderGeometry args={[0.36, 0.36, 0.07, 28]} /><meshStandardMaterial color="#B98A6E" emissive={PALETTE.gold} emissiveIntensity={0.5} /></mesh>
+        <mesh position={[0, 0.02, 0.35]}><cylinderGeometry args={[0.36, 0.36, 0.07, 28]} /><meshStandardMaterial color="#B98A6E" emissive={PALETTE.candle} emissiveIntensity={0.5} /></mesh>
         <mesh position={[-0.65, 0.12, -0.18]} castShadow><boxGeometry args={[0.55, 0.22, 0.32]} /><meshStandardMaterial color="#4E3129" /></mesh>
         <mesh position={[0.65, 0.12, -0.18]} castShadow><boxGeometry args={[0.55, 0.22, 0.32]} /><meshStandardMaterial color="#4E3129" /></mesh>
       </Zone3D>
@@ -302,9 +303,9 @@ export function PalazzoScene({ flyTo, onZone, badgeRefs }: { flyTo: Zone | null;
         <ContactShadows position={[0, -0.36, 0]} opacity={0.35} scale={14} blur={2.6} far={5} color="#000000" />
         <Environment frames={1} resolution={256}>
           <color attach="background" args={[PALETTE.horizon]} />
-          <Lightformer form="rect" intensity={0.6} position={[0, 6, -4]} scale={[12, 4, 1]} color="#E9A4A8" />
+          <Lightformer form="rect" intensity={0.6} position={[0, 6, -4]} scale={[12, 4, 1]} color={PALETTE.rose} />
           <Lightformer form="rect" intensity={1.4} position={[-6, 2, 4]} scale={[4, 6, 1]} color={PALETTE.candle} />
-          <Lightformer form="rect" intensity={0.5} position={[6, 1, 2]} scale={[3, 5, 1]} color="#C9B3B8" />
+          <Lightformer form="rect" intensity={0.5} position={[6, 1, 2]} scale={[3, 5, 1]} color="#D5BEC3" />
         </Environment>
         <CameraRig flyTo={flyTo} />
         <BadgeProjector refs={badgeRefs} />
