@@ -1,20 +1,17 @@
 # Note operative MALF
 
-## Progetti Vercel già predisposti
-- `malf-web`: root, Universe + Album + API.
-- `malf-menu`: root directory `menu/malf-menu`, preset TanStack Start, Node 22, accesso pubblico ai deployment (SSO disattivato).
+## Variabili d'ambiente (Vercel)
+- `BLOB_READ_WRITE_TOKEN`: obbligatoria per `api/album.js` e `api/photo.js`.
 
-## Pubblicazione
-Il repository `SonoClodit/malf` deve contenere questa cartella come root. Ogni push su `main` attiverà i deployment dei due progetti collegati.
+## Stanze e privacy
+- Il codice coppia di default è `malf-2026-alfo-mary`, nel client. Chi lo conosce può leggere e modificare gli album. È una scelta documentata: non trattarla come segreto.
+- Le foto sono in Blob privato, ma `/api/photo?room=…&id=…` le restituisce a chi conosce room e id.
+- Scritture concorrenti: il backend rifiuta le scritture con timestamp vecchio (409) e il client ricarica. Nessun merge automatico.
 
-## Verifica obbligatoria prima della produzione
-1. Verificare che il build `malf-menu` termini correttamente e che `/menu` e i relativi asset siano serviti sullo stesso host.
-2. Verificare API `GET/PUT /api/album` e `GET/PUT/DELETE /api/photo` con un codice stanza di test.
-3. Verificare upload di immagini, sincronizzazione su due dispositivi e cancellazione di foto/album.
-4. Solo dopo i test, importare l'eventuale archivio remoto Netlify Blobs.
+## Verifica dopo il deploy
+1. `GET /album` e `GET /bistro` mostrano le rispettive schermate (non la home).
+2. `GET /api/album?room=<codice>` risponde JSON; `PUT` senza `x-expected-updated-at` salva.
+3. Caricamento foto da un dispositivo, comparsa sull'altro entro 10 secondi.
 
-## Dati preesistenti
-Gli ZIP contengono il codice, non i dati persistenti di Netlify Blobs. Non cancellare o disattivare il vecchio sito/archivio finché i dati remoti non sono stati esportati e verificati sul nuovo storage.
-
-## Sicurezza e privacy
-La modalità richiesta per l'Album è accesso pubblico per chi conosce il link/codice stanza, incluse modifica e cancellazione. Le API non applicano un login. Il codice stanza presente nel client non è un segreto forte: chiunque lo conosca può modificare o cancellare i dati. Conservare backup regolari.
+## Dati da migrare
+I dati storici Netlify Blobs non sono nel repo. Non disattivare il vecchio sito finché non sono esportati e verificati.

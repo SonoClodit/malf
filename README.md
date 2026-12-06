@@ -1,13 +1,14 @@
-# MALF — piattaforma unificata
+# MALF
 
-## Architettura
-- `malf-web` (root): Universe, Album e API serverless.
-- `malf-menu` (`menu/malf-menu`): Menù TanStack Start, distribuito come progetto Vercel separato.
-- Il progetto root inoltra `/menu/*` al progetto `malf-menu` mantenendo un solo URL pubblico.
-- Album usa Vercel Blob privato; le funzioni API consegnano i contenuti ai visitatori.
+App per due: Home (Universe), Album, Bistrot e il Palazzo 3D di New York. Vedi `CLAUDE.md` per struttura e regole.
 
-## Migrazione e dati
-I sorgenti Netlify non contengono i dati remoti Netlify Blobs. L'archivio locale del browser viene mantenuto e può essere caricato al primo salvataggio; i dati che esistono solo nel vecchio archivio remoto richiedono un export/import dedicato prima di dismettere Netlify.
+## Sviluppo
+```
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # tsc -b && vite build -> dist/
+```
+Le API `/api/*` girano solo su Vercel (`vercel dev` per provarle in locale, con `BLOB_READ_WRITE_TOKEN`).
 
-## Build
-Menù: `npm install && npm run build` in `menu/malf-menu`. Il progetto root è statico con Vercel Functions in `api/`.
+## Deploy
+Progetto Vercel `malf-web` collegato a `main` (`vercel.json`). Il progetto `menu/malf-menu` è separato.

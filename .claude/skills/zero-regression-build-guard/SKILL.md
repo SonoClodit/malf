@@ -1,38 +1,23 @@
 ---
 name: zero-regression-build-guard
-description: Use before declaring any MALF task complete. Enforces the build gate (tsc -b && vite build), asset path rules, the main-only branch rule, and the iOS Safari checks. Run it on every change, however small.
+description: Use before declaring any MALF task complete or pushing to main. Enforces the build gate, asset path rules, the main-only rule, the browser checks, and the iOS Safari checks.
 ---
 
 # zero-regression-build-guard
 
-## Quando si attiva
-Prima di dichiarare concluso un task, prima di ogni commit o push su `main`, e dopo ogni modifica a import, tipi, asset o dipendenze.
+## Gate
+1. `npm run build` (`tsc -b && vite build`): exit 0. Il warning sulla dimensione dei chunk è noto.
+2. `dist/` contiene `index.html`, `sw.js`, `media/`, `assets/`.
+3. Test nel browser a 390×844 con API mockate per ogni schermata toccata: nessun errore di pagina, nessun `removeChild`.
+4. `git status` mostra solo i file voluti. `node_modules/`, `dist/`, `*.tsbuildinfo` sono ignorati.
 
-## Gate obbligatorio
-1. `npm install` solo se `package.json` o il lockfile sono cambiati.
-2. `npm run build`. Deve terminare con exit 0. Il warning sulla dimensione dei chunk è noto e non blocca. Qualsiasi errore TypeScript blocca.
-3. Verificare che `dist/` contenga `index.html`, `sw.js`, `media/` e `assets/`.
-4. Nessun file generato è tracciato: `node_modules/` e `dist/` sono nel `.gitignore`.
-
-## Regole sui file
-- Asset statici solo in `public/media/` e `public/models/`, con path assoluti da root.
-- Nessun import da `album/`, `menu/` o `sw.js` alla radice: sono sorgenti legacy, non parte del bundle.
-- Nessun nuovo branch. Lavorare su `main`. Commit e push solo su richiesta esplicita.
-- Nessuna dipendenza nuova senza motivo documentato nel messaggio di commit.
-
-## Tipi Three.js / R3F
-- Non usare `THREE.Clock` (deprecato). Usare `useFrame` con il `dt` ricevuto.
-- Non usare `PCFSoftShadowMap` (deprecato in three r183). Usare `PCFShadowMap`.
-- Gli oggetti `Vector3`, `Color` e simili non si creano dentro `useFrame`.
+## Regole
+- Asset in `public/media/` e `public/models/`, riferimenti assoluti (`/media/p1.jpeg`).
+- Nessun import da fuori `src/` e nessun riferimento a file rimossi.
+- Branch `main`. Commit e push solo su richiesta esplicita.
+- Nessuna dipendenza nuova senza motivo nel messaggio di commit.
 
 ## Safari iOS
 - Nessun autoplay audio o video senza gesto dell'utente.
-- `dvh` con fallback `vh`. Verificare che la pagina non abbia scroll globale.
-- `backdrop-filter` ha bisogno del prefisso `-webkit-`, già presente nel CSS.
-- Input con font-size almeno 16 px, per evitare lo zoom automatico.
-
-## Verifica finale
-- [ ] `npm run build` exit 0, con il log allegato nella risposta.
-- [ ] Screenshot a 390×844 con HDR stub locale per ogni schermata toccata.
-- [ ] `git status` mostra solo i file voluti. Nessun file di scratch in repo.
-- [ ] Il branch è `main`.
+- `dvh` con `vh` di fallback dove serve.
+- Input con font-size almeno 16 px.
