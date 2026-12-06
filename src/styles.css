@@ -339,3 +339,9 @@ em { color: var(--accent); }
 .rooftop-logo { width: 116px; height: auto; align-self: center; margin-bottom: 4px; }
 .section-logo { width: 96px; height: auto; align-self: center; margin-bottom: 4px; }
 .bistro-logo { width: 168px; height: auto; margin: 4px auto 0; }
+
+/* Rooftop polish: sentence-case labels, roman emphasis, tabular counter, one logo per screen. */
+.rooftop-soft .eyebrow { text-transform: none; letter-spacing: 0.01em; font-size: 13px; font-weight: 600; }
+.rooftop-soft em { font-style: normal; }
+.rooftop-soft .time-count { font-variant-numeric: tabular-nums; }
+.route-rooftop .brand-mark { visibility: hidden; }

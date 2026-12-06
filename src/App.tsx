@@ -25,7 +25,7 @@ export function App() {
   const dateLabel = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
 
   return (
-    <div className={`app ${route === '/' ? 'route-home' : ''}`}>
+    <div className={`app ${route === '/' ? 'route-home' : ''} ${route === '/rooftop' ? 'route-rooftop' : ''}`}>
       <div className="ambient" aria-hidden="true" />
       <Splash />
       <header className="topbar">

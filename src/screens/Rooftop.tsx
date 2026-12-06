@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { Heart, RefreshCw } from 'lucide-react';
 import { DEDICATION, QUOTES, TOGETHER_SINCE_LABEL } from '../data/content';
 import { togetherStats } from '../lib/time';
 import { glowFollow } from '../lib/glow';
@@ -38,7 +38,7 @@ export function RooftopScreen() {
           ))}
         </div>
       )}
-      <Stagger className="screen-inner rooftop">
+      <Stagger className="screen-inner rooftop rooftop-soft">
         <header className="hero">
           <MalfLogo variant="full" className="rooftop-logo" title="MALF" />
           <span className="eyebrow">Malf · our little universe</span>
@@ -54,10 +54,10 @@ export function RooftopScreen() {
         </section>
 
         <section className="card glow quote-card" aria-live="polite" onPointerMove={glowFollow}>
-          <div className="eyebrow"><Sparkles size={13} /> Sorpresa del giorno</div>
+          <span className="eyebrow">Sorpresa del giorno</span>
           <blockquote>“{quote.quote}”</blockquote>
           <p>{quote.sub}</p>
-          <button type="button" className="pill-button small" onClick={nextQuote}>✧ Nuova frase</button>
+          <button type="button" className="pill-button small" onClick={nextQuote}><RefreshCw size={14} aria-hidden="true" /> Nuova frase</button>
         </section>
 
         <section className="card glow dedication" onPointerMove={glowFollow}>
@@ -68,7 +68,7 @@ export function RooftopScreen() {
         </section>
 
         <div className="hearts-action">
-          <button type="button" className="pill-button" onClick={() => setHearts(true)}>♡ Pioggia di cuori per Mary</button>
+          <button type="button" className="pill-button" onClick={() => setHearts(true)}><Heart size={14} aria-hidden="true" /> Pioggia di cuori</button>
         </div>
       </Stagger>
     </>
