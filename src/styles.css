@@ -91,7 +91,7 @@ em { color: var(--accent); }
 
 .dock { width: min(400px, 100%); display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px; border-radius: 26px; background: var(--glass); box-shadow: var(--ring), var(--shadow); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
 .dock-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 52px; padding-top: 6px; color: var(--text-2); }
-.dock-item small { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.dock-item small { font-size: 11px; font-weight: 600; letter-spacing: 0.01em; text-transform: none; }
 .dock-item.active { color: var(--accent); }
 .dock-icon { position: relative; width: 52px; height: 30px; display: grid; place-items: center; }
 .dock-indicator { position: absolute; inset: 0; border-radius: var(--r-pill); background: var(--accent-soft); box-shadow: inset 0 0 0 1px rgba(224, 122, 134, 0.45); }
@@ -170,10 +170,6 @@ em { color: var(--accent); }
 .dedication h2 { font-size: 36px; }
 .dedication p { color: var(--text); font-size: 15px; opacity: 0.92; }
 .dedication strong, .letter strong { font: 500 26px var(--font-display); color: var(--accent); margin-top: 4px; }
-.hearts-action { display: flex; justify-content: center; }
-.heart-shower { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 40; }
-.heart-shower span { position: absolute; top: -40px; animation: fall 4.2s linear forwards; }
-@keyframes fall { to { transform: translateY(110vh) rotate(260deg); opacity: 0; } }
 
 /* ---------- Album ---------- */
 .sync-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--text-2); font-size: 12px; margin-top: 8px; }
@@ -318,7 +314,7 @@ em { color: var(--accent); }
 }
 @media (max-width: 380px) {
   .topbar-title b { font-size: 12px; }
-  .dock-item small { font-size: 9px; }
+  .dock-item small { font-size: 10px; }
   .time-count { font-size: 80px; }
 }
 

@@ -6,13 +6,11 @@ import { glowFollow } from '../lib/glow';
 import { Stagger } from '../components/Stagger';
 import { MalfLogo } from '../components/MalfLogo';
 
-const HEARTS = ['❤️', '💖', '✨', '🌟', '💫', '🌹'];
 
 // The Rooftop is the Universe: the counter, the quotes, the dedication and the way to the rooms.
 export function RooftopScreen() {
   const [now, setNow] = useState(() => new Date());
   const [quoteIndex, setQuoteIndex] = useState(() => Math.floor(Math.random() * QUOTES.length));
-  const [hearts, setHearts] = useState(false);
   const { days, months } = useMemo(() => togetherStats(now), [now]);
 
   useEffect(() => {
@@ -20,24 +18,11 @@ export function RooftopScreen() {
     return () => window.clearInterval(id);
   }, []);
 
-  useEffect(() => {
-    if (!hearts) return;
-    const id = window.setTimeout(() => setHearts(false), 4300);
-    return () => window.clearTimeout(id);
-  }, [hearts]);
-
   const nextQuote = () => setQuoteIndex((current) => (current + 1 + Math.floor(Math.random() * (QUOTES.length - 1))) % QUOTES.length);
   const quote = QUOTES[quoteIndex];
 
   return (
     <>
-      {hearts && (
-        <div className="heart-shower" aria-hidden="true">
-          {Array.from({ length: 36 }, (_, i) => (
-            <span key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 12) * 0.075}s`, fontSize: `${14 + (i % 4) * 5}px` }}>{HEARTS[i % HEARTS.length]}</span>
-          ))}
-        </div>
-      )}
       <Stagger className="screen-inner rooftop rooftop-soft">
         <header className="hero">
           <MalfLogo variant="full" className="rooftop-logo" title="MALF" />
@@ -67,9 +52,6 @@ export function RooftopScreen() {
           <strong>Mary, ti amo.</strong>
         </section>
 
-        <div className="hearts-action">
-          <button type="button" className="pill-button" onClick={() => setHearts(true)}><Heart size={14} aria-hidden="true" /> Pioggia di cuori</button>
-        </div>
       </Stagger>
     </>
   );
