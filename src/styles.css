@@ -63,3 +63,26 @@
 
 @keyframes soft-fade-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}.soft-fade-in{animation:soft-fade-in 1.2s ease-out both}
 .menu-separator{display:flex;align-items:center;justify-content:center;gap:14px;margin:20px 0 25px;color:var(--gold);font-size:22px}.menu-separator:before,.menu-separator:after{content:"";height:1px;flex:1;max-width:96px;background:var(--line)}
+
+/* ---- Home hub (MalfHome): navigation between Album, Bistrot and Palazzo ---- */
+.hub-section{margin:0 0 26px}
+.hub-section h2{font:600 30px 'Cormorant Garamond',serif;margin:6px 0 14px}
+.hub-section h2 em{color:var(--gold);font-style:italic}
+.hub-grid{display:grid;grid-template-columns:1fr;gap:12px}
+.hub-card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;width:100%;text-align:left;border:1px solid rgba(197,167,125,.34);border-radius:20px;padding:16px 18px;background:linear-gradient(145deg,rgba(100,31,50,.3),rgba(255,255,255,.03));color:inherit;transition:transform .25s cubic-bezier(.22,1,.36,1),border-color .25s}
+.hub-card:active{transform:scale(.985)}
+.hub-card:hover{border-color:var(--gold)}
+.hub-emoji{font-size:30px;line-height:1}
+.hub-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.hub-copy b{font:600 24px 'Cormorant Garamond',serif;letter-spacing:.02em}
+.hub-copy small{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.hub-copy span{font-size:12px;line-height:1.5;color:#c9bcb4}
+.hub-arrow{font-size:20px;color:var(--gold)}
+.site-empty{font-size:12px;color:#b9aaa2;margin:0;font-style:italic}
+.scene-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 40%,#47343a,#171315);color:#f3ede5}
+.scene-fallback p{margin:0;max-width:300px;font-size:13px;color:#c9bcb4}
+/* Studio: the access-code button had no typography and rendered at browser default size */
+.room-key .tiny-action{width:auto;min-height:40px;padding:9px 14px;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#f4d8b1;background:rgba(197,167,125,.12);border-color:rgba(197,167,125,.4);border-radius:99px;white-space:nowrap}
+/* Palazzo view: hints sit in the empty ground area, never over the facade */
+.home-copy{top:auto;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:calc(100% - 32px);max-width:none;display:flex;flex-direction:column;align-items:center;text-align:center}
+.home-copy .scene-hints{justify-content:center;margin-top:10px}

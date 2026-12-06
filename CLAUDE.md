@@ -3,7 +3,7 @@
 Regole operative per chiunque lavori su questa repo (`SonoClodit/malf`, produzione `malfsite.vercel.app`).
 
 ## Scopo
-MALF è un'esperienza spaziale per iPhone/iPad: un palazzo 3D di New York interattivo (`MALF CITY`) con tre stanze raggiungibili dal palazzo: Studio (album), Bistrot (menù), Rooftop (universo).
+MALF è un'esperienza per iPhone/iPad. La **Home** (ex Rooftop/Universe: contatore dei giorni, frasi, dedica, sezione "Dove andiamo") è il punto di ingresso e collega Album e Bistrot. Il **Palazzo 3D** di New York (`MALF CITY`) è un'esperienza separata, raggiungibile dal dock.
 
 ## Branch e deploy
 - Lavorare **solo su `main`**. Non creare branch.
@@ -28,9 +28,11 @@ MALF è un'esperienza spaziale per iPhone/iPad: un palazzo 3D di New York intera
 
 ## Regole che derivano dall'audit
 - **HDR esterno:** `NYCBuildingScene.tsx` usa `<Environment preset="city" />`, che scarica un `.hdr` da `raw.githack.com`. Se il download fallisce, React smonta l'intera app e la pagina resta vuota. Ogni `Environment` deve puntare a un file in `public/` oppure essere protetto da un error boundary con fallback.
-- **Etichette 3D sopra le stanze:** le `<Html>` del palazzo restano visibili sopra l'overlay delle stanze. Quando una stanza è aperta, il canvas deve essere nascosto o sospeso (`frameloop="never"` o `demand`).
+- **Etichette 3D sopra le stanze:** il canvas del palazzo viene montato una volta e poi sospeso con `frameloop="never"` e `visibility: hidden` quando non è in vista. Non smontarlo: lo smontaggio con `<Html>` di drei genera errori `removeChild`.
 - **Link interni:** non usare `/album` o `/menu` come destinazioni nell'app. Le stanze si aprono con `onOpenRoom`. Su produzione quelle URL riportano a Universe per via dei rewrite in `vercel.json`.
-- **Luci:** la scena ha 9 `pointLight` e ombre attive. Su iPhone sono costose. Preferire emissive materials e una luce per stanza.
+- **Room type:** `home | studio | bistro | building` (`src/components/FloatingDock.tsx`).
+- **Luci:** la scena ha 5 `pointLight` e una directional con ombre. Non aggiungerne altre senza motivo: su iPhone sono costose. Preferire materiali emissive.
+- **Environment:** `ProceduralEnvironment` usa `Lightformer`, nessun file esterno.
 - **Allocazioni nel loop:** non creare `THREE.Vector3` dentro `useFrame`. Usare costanti a livello di modulo o ref.
 
 ## Audio

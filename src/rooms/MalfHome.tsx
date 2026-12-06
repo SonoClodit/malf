@@ -5,9 +5,10 @@ import type { Room } from '../components/FloatingDock';
 const START = new Date('2026-03-19');
 const STORAGE_KEY = 'malf_universe_user_sites';
 type Site = { id: string; title: string; emoji: string; tag: string; url: string; description: string; isDefault?: boolean };
-const DEFAULT_SITES: Site[] = [
-  { id: 'site_album', title: 'Malf Album', emoji: '📸', tag: "6 Mesi d'Amore", url: '/album', description: "L'album interattivo dei nostri ricordi, la dedica d'amore e i caroselli con i nostri viaggi a Trieste, Brescia e i cibi condivisi.", isDefault: true },
-  { id: 'site_menu', title: 'Malf Menu', emoji: '🍽️', tag: 'Ristorante Esclusivo', url: '/menu', description: 'Il menu personalizzato del nostro ristorante speciale a due, pensato per le nostre cene romantiche e momenti unici insieme.', isDefault: true },
+const HUB_LINKS: { room: Room; emoji: string; title: string; tag: string; description: string }[] = [
+  { room: 'studio', emoji: '📸', title: 'Malf Album', tag: "6 Mesi d'Amore", description: "I nostri ricordi, le foto e i caroselli dei viaggi a Trieste e Brescia." },
+  { room: 'bistro', emoji: '🍽️', title: 'Malf Menu', tag: 'Ristorante Esclusivo', description: 'Il menù della nostra cena a due, con i piatti preferiti e la scelta del momento.' },
+  { room: 'building', emoji: '🏙️', title: 'MALF CITY', tag: 'Il Palazzo 3D', description: 'Il palazzo di New York: esplora le stanze, di giorno e di notte.' },
 ];
 const ROMANTIC_QUOTES = [
   { quote: "Amare è guardarsi dentro e scoprire di avere un intero universo da condividere.", sub: "Dedicata a Mary con tutto il mio cuore ❤️" },
@@ -32,7 +33,7 @@ const ROMANTIC_QUOTES = [
 ];
 const SHOWER = ['❤️', '💖', '✨', '🌟', '💫', '🌹'];
 
-export function RooftopUniverseRoom({ onOpenRoom }: { onOpenRoom?: (room: Room) => void }) {
+export function MalfHome({ onOpenRoom }: { onOpenRoom: (room: Room) => void }) {
   const [now, setNow] = useState(new Date());
   const [quoteIndex, setQuoteIndex] = useState(0);
   const [userSites, setUserSites] = useState<Site[]>(() => {
@@ -64,7 +65,7 @@ export function RooftopUniverseRoom({ onOpenRoom }: { onOpenRoom?: (room: Room) 
   let months = (now.getFullYear() - START.getFullYear()) * 12 + now.getMonth() - START.getMonth();
   if (now.getDate() < START.getDate()) months -= 1;
   months = Math.max(1, months);
-  const allSites = [...DEFAULT_SITES, ...userSites];
+  const allSites = userSites;
   const nextQuote = () => {
     const offset = 1 + Math.floor(Math.random() * (ROMANTIC_QUOTES.length - 1));
     setQuoteIndex((current) => (current + offset) % ROMANTIC_QUOTES.length);
@@ -86,8 +87,6 @@ export function RooftopUniverseRoom({ onOpenRoom }: { onOpenRoom?: (room: Room) 
     setSiteTitle(''); setSiteUrl(''); setSiteEmoji('🌟'); setSiteTag('Speciale'); setSiteDescription(''); setShowAdd(false);
   };
   const openSite = (site: Site) => {
-    if (site.id === 'site_album') { onOpenRoom?.('studio'); return; }
-    if (site.id === 'site_menu') { onOpenRoom?.('bistro'); return; }
     window.open(site.url, '_blank', 'noopener,noreferrer');
   };
   const removeSite = () => {
@@ -96,7 +95,7 @@ export function RooftopUniverseRoom({ onOpenRoom }: { onOpenRoom?: (room: Room) 
   };
 
   return (
-    <div className="room-scroll rooftop-room">
+    <div className="room-scroll rooftop-room malf-home">
       {showStars && <div className="heart-shower" aria-hidden="true">{Array.from({ length: 38 }, (_, i) => <span key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 12) * 0.075}s`, fontSize: `${14 + (i % 4) * 5}px` }}>{SHOWER[i % SHOWER.length]}</span>)}</div>}
       <header className="room-heading">
         <span className="eyebrow">MALF · OUR LITTLE UNIVERSE</span>
@@ -118,12 +117,25 @@ export function RooftopUniverseRoom({ onOpenRoom }: { onOpenRoom?: (room: Room) 
         <button className="quote-next" onClick={nextQuote}>✧ Nuova frase</button>
       </section>
 
+      <section className="hub-section">
+        <span className="eyebrow">DOVE ANDIAMO</span>
+        <h2>Le nostre stanze <em>✦</em></h2>
+        <div className="hub-grid">
+          {HUB_LINKS.map((link) => <button className="hub-card" key={link.room} onClick={() => onOpenRoom(link.room)}>
+            <span className="hub-emoji" aria-hidden="true">{link.emoji}</span>
+            <span className="hub-copy"><b>{link.title}</b><small>{link.tag}</small><span>{link.description}</span></span>
+            <span className="hub-arrow" aria-hidden="true">→</span>
+          </button>)}
+        </div>
+      </section>
+
       <section className="site-section">
         <div className="site-section-heading">
-          <div><span className="eyebrow">IL NOSTRO PORTALE</span><h2>I nostri siti speciali <em>✦</em></h2><p>Apri i nostri spazi o aggiungi un nuovo progetto.</p></div>
+          <div><span className="eyebrow">ALTRI SPAZI</span><h2>I nostri siti speciali <em>✦</em></h2><p>Aggiungi qui i progetti che vuoi tenere a portata di mano.</p></div>
           <button className="site-add-button" onClick={() => setShowAdd(true)}><Plus size={15} /> Aggiungi sito</button>
         </div>
         <div className="site-grid">
+          {allSites.length === 0 && <p className="site-empty">Nessun altro spazio per ora. Aggiungine uno quando vuoi.</p>}
           {allSites.map((site) => <article className="site-card" key={site.id}>
             <div className="site-card-top"><span className="site-emoji">{site.emoji}</span>{!site.isDefault && <button className="site-delete" aria-label={`Rimuovi ${site.title}`} onClick={() => setDeleteId(site.id)}><Trash2 size={15} /></button>}</div>
             <h3>{site.title}</h3><span className="site-tag">{site.tag}</span>
