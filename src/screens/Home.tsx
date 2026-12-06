@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { ExternalLink, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { DEDICATION, QUOTES, TOGETHER_SINCE_LABEL } from '../data/content';
 import { togetherStats } from '../lib/time';
 import type { Route } from '../lib/router';
+import { readJsonStorage, STORAGE, writeStorage } from '../lib/storage';
+import { Sheet } from '../components/Sheet';
+
+type UserSite = { id: string; title: string; url: string; emoji: string; tag: string; description: string };
+const emptySite = { title: '', url: '', emoji: '🌟', tag: 'Speciale', description: '' };
 
 const HUB: { to: Route; emoji: string; title: string; tag: string; text: string }[] = [
   { to: '/album', emoji: '📸', title: 'Malf Album', tag: "6 mesi d'amore", text: 'I nostri ricordi, le foto e i caroselli dei viaggi a Trieste e Brescia.' },
@@ -28,6 +33,25 @@ export function Home({ onNavigate }: { onNavigate: (to: Route) => void }) {
     const id = window.setTimeout(() => setHearts(false), 4300);
     return () => window.clearTimeout(id);
   }, [hearts]);
+
+  const [sites, setSites] = useState<UserSite[]>(() => readJsonStorage<UserSite[]>(STORAGE.userSites, []));
+  const [adding, setAdding] = useState(false);
+  const [form, setForm] = useState(emptySite);
+  const [removeId, setRemoveId] = useState<string | null>(null);
+
+  const saveSites = (next: UserSite[]) => { setSites(next); writeStorage(STORAGE.userSites, next); };
+  const addSite = () => {
+    let url = form.url.trim();
+    if (!form.title.trim() || !url) return;
+    if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return;
+      saveSites([...sites, { id: `site_${Date.now()}`, title: form.title.trim(), url: parsed.toString(), emoji: form.emoji.trim() || '🌟', tag: form.tag.trim() || 'Speciale', description: form.description.trim() || 'Un altro progetto speciale per la nostra storia ❤️' }]);
+    } catch { return; }
+    setForm(emptySite);
+    setAdding(false);
+  };
 
   const nextQuote = () => setQuoteIndex((current) => (current + 1 + Math.floor(Math.random() * (QUOTES.length - 1))) % QUOTES.length);
   const quote = QUOTES[quoteIndex];
@@ -80,6 +104,48 @@ export function Home({ onNavigate }: { onNavigate: (to: Route) => void }) {
         {DEDICATION.map((paragraph) => <p key={paragraph.slice(0, 24)}>{paragraph}</p>)}
         <strong>Mary, ti amo.</strong>
       </section>
+
+      <section className="hub" aria-label="Altri spazi">
+        <div className="sites-heading">
+          <div><span className="eyebrow">Altri spazi</span><h2>I nostri siti speciali <em>✦</em></h2></div>
+          <button type="button" className="pill-button small" onClick={() => setAdding(true)}><Plus size={14} /> Aggiungi sito</button>
+        </div>
+        {sites.length === 0 && <p className="empty-line">Nessun altro spazio per ora.</p>}
+        {sites.map((site) => (
+          <article className="card site" key={site.id}>
+            <div className="site-top"><span className="hub-emoji" aria-hidden="true">{site.emoji}</span><button type="button" className="icon-button danger" aria-label={`Rimuovi ${site.title}`} onClick={() => setRemoveId(site.id)}><Trash2 size={14} /></button></div>
+            <h3>{site.title}</h3>
+            <span className="eyebrow">{site.tag}</span>
+            <p>{site.description}</p>
+            <div className="site-bottom"><small>{site.url.replace(/^https?:\/\//, '')}</small><button type="button" className="pill-button small" onClick={() => window.open(site.url, '_blank', 'noopener,noreferrer')}>Apri <ExternalLink size={13} /></button></div>
+          </article>
+        ))}
+      </section>
+
+      <Sheet open={adding} onClose={() => setAdding(false)} label="Aggiungi un sito">
+        <span className="eyebrow">Un nuovo capitolo</span>
+        <h2>Aggiungi un sito</h2>
+        <div className="form-stack">
+          <input aria-label="Titolo" placeholder="Titolo, es. Malf Viaggi" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+          <input aria-label="Indirizzo web" placeholder="https://…" inputMode="url" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
+          <div className="form-row"><input aria-label="Emoji" value={form.emoji} maxLength={4} onChange={(e) => setForm({ ...form, emoji: e.target.value })} /><input aria-label="Tag" value={form.tag} onChange={(e) => setForm({ ...form, tag: e.target.value })} /></div>
+          <textarea aria-label="Descrizione" rows={3} placeholder="Di cosa si tratta" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+        </div>
+        <div className="sheet-actions">
+          <button type="button" className="pill-button" onClick={() => setAdding(false)}>Annulla</button>
+          <button type="button" className="pill-button gold" disabled={!form.title.trim() || !form.url.trim()} onClick={addSite}>Salva sito</button>
+        </div>
+      </Sheet>
+
+      <Sheet open={removeId !== null} onClose={() => setRemoveId(null)} label="Rimuovi sito">
+        <span className="eyebrow">Gestione siti</span>
+        <h2>Rimuovere il sito?</h2>
+        <p>Il collegamento verrà tolto da questa home.</p>
+        <div className="sheet-actions">
+          <button type="button" className="pill-button" onClick={() => setRemoveId(null)}>Annulla</button>
+          <button type="button" className="pill-button danger" onClick={() => { saveSites(sites.filter((s) => s.id !== removeId)); setRemoveId(null); }}>Rimuovi</button>
+        </div>
+      </Sheet>
 
       <div className="hearts-action">
         <button type="button" className="pill-button wide" onClick={() => setHearts(true)}>♡ Pioggia di cuori per Mary</button>
