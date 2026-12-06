@@ -65,6 +65,8 @@ em { color: var(--accent); }
 .brand-spacer { width: 40px; height: 40px; }
 
 .stage { position: relative; min-height: 0; overflow: hidden; }
+/* Content fades out above the bottom bar instead of ending on a hard line across the screen. */
+.app:not(.route-home) .stage { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); }
 /* Home: the palazzo fills the screen (100dvh); topbar and bottom float above it. */
 .route-home { grid-template-rows: minmax(0, 1fr); }
 .route-home .stage { grid-row: 1; }
