@@ -53,7 +53,7 @@ p { margin: 0; line-height: 1.6; }
 em { color: var(--accent); }
 
 /* ---------- Shell ---------- */
-.app { position: relative; height: 100dvh; min-height: 540px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; isolation: isolate; overflow: hidden; background: var(--bg); }
+.app { position: fixed; inset: 0; min-height: 540px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; isolation: isolate; overflow: hidden; background: var(--bg); }
 .ambient { position: absolute; inset: 0; z-index: -1; background: var(--bg); }
 
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(env(safe-area-inset-top) + 10px) 18px 10px; background: var(--bg); }
@@ -70,7 +70,7 @@ em { color: var(--accent); }
 /* Home: the palazzo fills the screen (100dvh); topbar and bottom float above it. */
 .route-home { grid-template-rows: minmax(0, 1fr); }
 .route-home .stage { grid-row: 1; }
-.route-home .topbar { position: absolute; top: 0; left: 0; right: 0; z-index: 4; background: none; }
+.route-home .topbar { position: absolute; top: 0; left: 0; right: 0; z-index: 4; background: var(--bg); }
 .route-home .bottom { position: absolute; bottom: 0; left: 0; right: 0; z-index: 4; background: none; }
 .palazzo-full { position: absolute; inset: 0; background: var(--scene-bg); }
 .stage-view { position: absolute; inset: 0; }
