@@ -77,7 +77,7 @@ export function App() {
             {route === '/' && <HomeScreen night={night} onNavigate={navigate} />}
             {route === '/album' && <div className="screen"><AlbumScreen /></div>}
             {route === '/bistro' && <div className="screen"><BistroScreen /></div>}
-            {route === '/rooftop' && <div className="screen"><RooftopScreen onNavigate={navigate} /></div>}
+            {route === '/rooftop' && <div className="screen"><RooftopScreen /></div>}
           </motion.div>
         </AnimatePresence>
       </main>

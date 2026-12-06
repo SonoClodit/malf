@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { DEDICATION, QUOTES, TOGETHER_SINCE_LABEL } from '../data/content';
 import { togetherStats } from '../lib/time';
 import { glowFollow } from '../lib/glow';
-import type { Route } from '../lib/router';
 import { Stagger } from '../components/Stagger';
 
 const HEARTS = ['❤️', '💖', '✨', '🌟', '💫', '🌹'];
 
 // The Rooftop is the Universe: the counter, the quotes, the dedication and the way to the rooms.
-export function RooftopScreen({ onNavigate }: { onNavigate: (to: Route) => void }) {
+export function RooftopScreen() {
   const [now, setNow] = useState(() => new Date());
   const [quoteIndex, setQuoteIndex] = useState(() => Math.floor(Math.random() * QUOTES.length));
   const [hearts, setHearts] = useState(false);
@@ -58,21 +57,6 @@ export function RooftopScreen({ onNavigate }: { onNavigate: (to: Route) => void 
           <p>{quote.sub}</p>
           <button type="button" className="pill-button small" onClick={nextQuote}>✧ Nuova frase</button>
         </section>
-
-        <div className="bento">
-          <button type="button" className="card glow bento-tile" onPointerMove={glowFollow} onClick={() => onNavigate('/album')}>
-            <span className="hub-emoji" aria-hidden="true">📸</span>
-            <span><small>6 mesi d'amore</small><b>Lo Studio</b></span>
-            <span>Ricordi, foto e i caroselli dei viaggi.</span>
-            <ArrowUpRight className="arrow" size={18} aria-hidden="true" />
-          </button>
-          <button type="button" className="card glow bento-tile" onPointerMove={glowFollow} onClick={() => onNavigate('/bistro')}>
-            <span className="hub-emoji" aria-hidden="true">🍽️</span>
-            <span><small>Ristorante</small><b>Il Bistrot</b></span>
-            <span>Il menù della nostra cena a due.</span>
-            <ArrowUpRight className="arrow" size={18} aria-hidden="true" />
-          </button>
-        </div>
 
         <section className="card glow dedication" onPointerMove={glowFollow}>
           <span className="eyebrow">Una dedica · per Mary</span>

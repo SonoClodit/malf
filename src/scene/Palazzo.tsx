@@ -295,12 +295,13 @@ export function PalazzoScene({ night, flyTo, onZone, badgeRefs }: { night: boole
         {night ? (
           <>
             <color attach="background" args={['#0B0D18']} />
-            <fog attach="fog" args={['#0B0D18', 14, 30]} />
+            <fog attach="fog" args={['#0B0D18', 12, 30]} />
             <Stars radius={80} depth={40} count={900} factor={3} fade speed={0.3} />
           </>
         ) : (
           <>
             <DaySky />
+            <fog attach="fog" args={['#D9EAF5', 12, 30]} />
           </>
         )}
         <Lighting night={night} />

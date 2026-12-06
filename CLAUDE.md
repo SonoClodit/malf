@@ -7,7 +7,7 @@ MALF è un'app per iPhone/iPad per due persone. Quattro schermate, ognuna su un 
 - `/` **Palazzo** (home): il palazzo 3D di New York a tutto schermo (`100dvh`). Tre zone tappabili (Studio, Bistrot, Rooftop) con volo di camera.
 - `/album` **Studio**: album fotografici condivisi tra due dispositivi, con lettera e didascalie.
 - `/bistro` **Bistrot**: menù a baci. L'ordine arriva nell'app (`api/orders.js`) e compare in "Gli ordini" per entrambi, con stato nuovo → in preparazione → servito.
-- `/rooftop` **Rooftop** (Universe): contatore dei giorni insieme, frasi, accesso alle stanze, dedica.
+- `/rooftop` **Rooftop** (Universe): solo contenuti dedicati a Universe, cioè contatore dei giorni insieme, frasi e dedica. Le stanze si raggiungono dal dock e dal Palazzo, non da qui.
 
 ## Branch e deploy
 - Lavorare su `main`. Non creare branch.
@@ -46,6 +46,7 @@ public/                 manifest, icone, sw.js, media/ (foto)
 ## Regole
 - **Routing:** navigare con `navigate()` da `lib/router.ts`. Nessun `href` verso route interne. `vercel.json` riscrive tutto su `index.html`, tranne `/api/*`.
 - **Home senza siti personali:** non aggiungere sezioni o funzioni per link manuali.
+- **Nebbia della scena:** `fog` abbinato al colore dell'orizzonte in entrambi i temi (12–30 unità): sfuma il bordo del piano senza schiarire il palazzo.
 - **Dati Album:** l'album salva solo URL `/api/photo?...`, mai base64. Il backend rifiuta tutto il resto. Le scritture inviano `x-expected-updated-at`; su 409 il client ricarica e avvisa.
 - **Palazzo 3D:** montato solo sulla home (`HomeScreen`), a tutto schermo. Le etichette sono DOM (`.palazzo-badge`) proiettate dalle ancore 3D (`BadgeProjector`). Il tap fa volare la camera verso la zona (~950 ms) poi naviga. Il cielo di giorno è un gradiente (`DaySky`) sui token: il `Sky` fisico con questo angolo di camera resta pallido.
 - **Stagger:** le schermate entrano con `<Stagger>` (motion/react). Sticky bar e overlay vanno marcati `data-static`, altrimenti restano dentro un wrapper e perdono lo sticky. Gli overlay (Sheet) stanno fuori dal wrapper. Nessun `<Html>` di drei (il suo smontaggio genera errori `removeChild`): le etichette sono DOM. Nessun download di HDR o CDN: l'ambiente è `Lightformer`. La scena è dentro `ErrorBoundary`.
