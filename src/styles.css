@@ -56,7 +56,7 @@ em { color: var(--accent); }
 .app { position: relative; height: 100dvh; min-height: 540px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; isolation: isolate; overflow: hidden; background: var(--bg); }
 .ambient { position: absolute; inset: 0; z-index: -1; background: var(--bg); }
 
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(env(safe-area-inset-top) + 10px) 18px 10px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(env(safe-area-inset-top) + 10px) 18px 10px; background: var(--bg); }
 .brand-mark { width: 40px; height: 40px; flex-shrink: 0; }
 .topbar-title { display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .topbar-title b { font: 600 13px var(--font-ui); letter-spacing: 0.24em; text-transform: uppercase; }
@@ -65,6 +65,7 @@ em { color: var(--accent); }
 .brand-spacer { width: 40px; height: 40px; }
 
 .stage { position: relative; min-height: 0; overflow: hidden; }
+.app:not(.route-home) .stage { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); }
 /* Content fades out above the bottom bar instead of ending on a hard line across the screen. */
 /* Home: the palazzo fills the screen (100dvh); topbar and bottom float above it. */
 .route-home { grid-template-rows: minmax(0, 1fr); }
@@ -78,7 +79,7 @@ em { color: var(--accent); }
 .screen-inner { max-width: 680px; margin: 0 auto; padding: 14px 18px calc(36px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; }
 
 /* Bottom: Dynamic-Island audio pill above a floating glass dock. */
-.bottom { position: relative; padding: 6px 12px calc(env(safe-area-inset-bottom) + 8px); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.bottom { position: relative; padding: 6px 12px 6px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .audio-frame { position: absolute; width: 1px; height: 1px; opacity: 0.01; pointer-events: none; left: -10px; bottom: -10px; border: 0; }
 .audio-island { width: min(360px, 100%); overflow: hidden; border-radius: 22px; background: var(--glass); box-shadow: var(--ring), var(--shadow); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
 .audio-compact { display: flex; align-items: center; gap: 10px; width: 100%; height: 48px; padding: 0 8px 0 6px; text-align: left; }
