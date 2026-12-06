@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { glowFollow } from '../lib/glow';
 import { Stagger } from '../components/Stagger';
+import { CategoryPill } from '../components/CategoryPill';
 import { MalfLogo } from '../components/MalfLogo';
 import { BISTRO_GALLERY } from '../data/content';
 import { MENU, type Dish } from '../data/menu';
@@ -16,7 +16,7 @@ const priceLabel = (dish: Dish, qty = 1) => dish.freeLabel || baci(dish.price * 
 const POLL_MS = 10_000;
 const HEARTS = ['💖', '🌹', '💕', '🌸', '💗', '🌷', '💘', '🌺', '❤️', '🌼'];
 
-export function BistroScreen() {
+export function BistroScreen({ overlayHost }: { overlayHost: HTMLElement | null }) {
   const room = localStorage.getItem(STORAGE.roomKey) || DEFAULT_ROOM_KEY;
   const [cart, setCart] = useState<Record<string, number>>({});
   const [custom, setCustom] = useState<Dish[]>([]);
@@ -28,8 +28,6 @@ export function BistroScreen() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [ordersError, setOrdersError] = useState(false);
   const [activeSection, setActiveSection] = useState(MENU[0].title);
-  const [chipsStuck, setChipsStuck] = useState(false);
-  const chipsRef = useRef<HTMLElement>(null);
 
   // The category bar follows the section that is in the middle of the screen.
   useEffect(() => {
@@ -141,17 +139,6 @@ export function BistroScreen() {
         </div>
       </section>
 
-      <nav className="chips" data-static aria-label="Categorie" ref={chipsRef} data-stuck={chipsStuck}>
-        {MENU.map((section) => {
-          const active = activeSection === section.title;
-          return (
-            <button key={section.title} type="button" className={active ? 'active' : ''} aria-current={active ? 'true' : undefined} onClick={() => document.getElementById(`menu-${encodeURIComponent(section.title)}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-              {active && <motion.span layoutId="chip-indicator" className="chip-indicator" transition={{ type: 'spring', stiffness: 380, damping: 34, mass: 0.8 }} />}
-              <span>{section.title}</span>
-            </button>
-          );
-        })}
-      </nav>
 
       {MENU.map((section) => (
         <section className="menu-section card" id={`menu-${encodeURIComponent(section.title)}`} key={section.title}>
@@ -244,6 +231,14 @@ export function BistroScreen() {
       )}
 
       </Stagger>
+
+      <CategoryPill
+        titles={MENU.map((section) => section.title)}
+        active={activeSection}
+        host={overlayHost}
+        bottomGap={count > 0 ? 96 : 8}
+        onSelect={(title) => { setActiveSection(title); document.getElementById(`menu-${encodeURIComponent(title)}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
+      />
 
       <Sheet open={detail !== undefined} onClose={() => setDetailId(null)} label={detail?.name ?? 'Dettaglio piatto'}>
         {detail && (

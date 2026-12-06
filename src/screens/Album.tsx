@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Pencil, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ImageOff, Pencil, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { ALBUM_LETTER } from '../data/content';
 import { ApiError, deletePhotoUrl, fetchAlbums, fetchUpdatedAt, keepStoredPhotos, saveAlbums, uploadPhoto, type Album } from '../lib/api';
 import { compressImage } from '../lib/image';
@@ -268,7 +268,8 @@ function AlbumCard({ album, index, count, uploading, onMove, onRename, onDelete,
   const current = photos[Math.min(active, Math.max(0, photos.length - 1))];
 
   return (
-    <section className="card album-card glow" onPointerMove={glowFollow}>
+    <section className="album-card">
+      <div className="album-inner">
       <div className="album-head">
         <span className="album-emoji" aria-hidden="true">{album.emoji || '📍'}</span>
         <div className="album-title">
@@ -285,6 +286,7 @@ function AlbumCard({ album, index, count, uploading, onMove, onRename, onDelete,
         <button type="button" className="icon-button" aria-label="Sposta su" disabled={index === 0} onClick={() => onMove(-1)}><ChevronUp size={15} /></button>
         <button type="button" className="icon-button" aria-label="Sposta giù" disabled={index === count - 1} onClick={() => onMove(1)}><ChevronDown size={15} /></button>
         <button type="button" className="icon-button danger" aria-label="Elimina album" onClick={onDelete}><Trash2 size={14} /></button>
+        {current && <button type="button" className="icon-button danger" aria-label="Elimina questa foto" onClick={() => onDeletePhoto(current.id)}><ImageOff size={14} /></button>}
         <label className={`pill-button small upload ${uploading ? 'disabled' : ''}`}>
           <Upload size={14} /> {uploading ? 'Carico…' : 'Foto'}
           <input type="file" accept="image/*" multiple disabled={uploading} onChange={(e) => { if (e.target.files?.length) onUpload(Array.from(e.target.files)); e.currentTarget.value = ''; }} />
@@ -300,12 +302,12 @@ function AlbumCard({ album, index, count, uploading, onMove, onRename, onDelete,
               {photos.map((photo) => (
                 <div className="carousel-slide" key={photo.id}>
                   <img src={photo.data} alt={photo.caption || 'Ricordo'} loading="lazy" />
+                  <div className="carousel-caption">
+                    <span>{photo.caption || 'Momento speciale ❤️'}</span>
+                    <small>{photo.createdAt ? formatDate(photo.createdAt) : 'Ricordo'}</small>
+                  </div>
                 </div>
               ))}
-            </div>
-            <div className="carousel-caption">
-              <span>{current.caption || 'Momento speciale ❤️'}</span>
-              <small>{current.createdAt ? formatDate(current.createdAt) : 'Ricordo'}</small>
             </div>
             {photos.length > 1 && (
               <>
@@ -313,7 +315,6 @@ function AlbumCard({ album, index, count, uploading, onMove, onRename, onDelete,
                 <button type="button" className="carousel-arrow right" aria-label="Foto successiva" onClick={() => go(Math.min(photos.length - 1, active + 1))}><ChevronRight size={20} /></button>
               </>
             )}
-            <button type="button" className="carousel-delete" aria-label="Elimina questa foto" onClick={() => onDeletePhoto(current.id)}><Trash2 size={14} /></button>
           </div>
           {photos.length > 1 && (
             <div className="dots">
@@ -326,6 +327,7 @@ function AlbumCard({ album, index, count, uploading, onMove, onRename, onDelete,
           </label>
         </>
       )}
+      </div>
     </section>
   );
 }
