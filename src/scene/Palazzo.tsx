@@ -24,8 +24,8 @@ const PALETTE = {
 // Anchors are in building-local space (the group is offset by BASE_Y).
 const BASE_Y = -0.55;
 const ANCHOR: Record<Zone, THREE.Vector3> = {
-  album: new THREE.Vector3(-1.05, 1.12, 1.4),
-  bistro: new THREE.Vector3(1.05, 1.12, 1.4),
+  album: new THREE.Vector3(-1.05, 0.43, 1.9),
+  bistro: new THREE.Vector3(1.05, 0.43, 1.9),
   universe: new THREE.Vector3(0, 3.95, 0),
 };
 export const ANCHOR_WORLD: Record<Zone, THREE.Vector3> = Object.fromEntries(
@@ -119,6 +119,32 @@ function Zone3D({ zone, position, onZone, children }: { zone: Zone; position: [n
   );
 }
 
+// Pavement: a radial disc that fades to transparent at its rim, so no edge can show on the horizon.
+function Pavement() {
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+      g.addColorStop(0, 'rgba(42, 10, 20, 1)');
+      g.addColorStop(0.5, 'rgba(42, 10, 20, 0.9)');
+      g.addColorStop(0.85, 'rgba(42, 10, 20, 0.25)');
+      g.addColorStop(1, 'rgba(42, 10, 20, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+    }
+    return new THREE.CanvasTexture(canvas);
+  }, []);
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.355, 0]} renderOrder={-1}>
+      <planeGeometry args={[90, 90]} />
+      <meshBasicMaterial map={texture} transparent depthWrite={false} />
+    </mesh>
+  );
+}
+
 function Building({ onZone }: { onZone: (z: Zone) => void }) {
   const glass = useMemo(() => new THREE.MeshStandardMaterial({ color: PALETTE.glass, roughness: 0.08, metalness: 0.55, emissive: PALETTE.candle, emissiveIntensity: 1.9 }), []);
   const wall = useMemo(() => new THREE.MeshStandardMaterial({ color: PALETTE.wall, roughness: 0.86 }), []);
@@ -209,7 +235,6 @@ function Building({ onZone }: { onZone: (z: Zone) => void }) {
           <mesh position={[0, 1.13, 0]} material={candle}><sphereGeometry args={[0.13, 16, 16]} /></mesh>
         </group>
       ))}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.355, 0]} receiveShadow><planeGeometry args={[80, 80]} /><meshStandardMaterial color={PALETTE.ground} roughness={1} /></mesh>
     </group>
   );
 }
@@ -300,6 +325,7 @@ export function PalazzoScene({ flyTo, onZone, badgeRefs }: { flyTo: Zone | null;
         <Stars radius={80} depth={40} count={900} factor={3} fade speed={0.3} />
         <Lighting />
         <Building onZone={onZone} />
+        <Pavement />
         <ContactShadows position={[0, -0.36, 0]} opacity={0.35} scale={14} blur={2.6} far={5} color="#000000" />
         <Environment frames={1} resolution={256}>
           <color attach="background" args={[PALETTE.horizon]} />
