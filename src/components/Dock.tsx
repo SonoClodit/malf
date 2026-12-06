@@ -1,12 +1,11 @@
 import { motion } from 'motion/react';
-import { Building2, Camera, Home, Utensils, type LucideIcon } from 'lucide-react';
+import { Camera, Home, Utensils, type LucideIcon } from 'lucide-react';
 import type { Route } from '../lib/router';
 
 const ITEMS: { to: Route; label: string; icon: LucideIcon }[] = [
   { to: '/', label: 'Home', icon: Home },
   { to: '/album', label: 'Album', icon: Camera },
   { to: '/bistro', label: 'Bistrot', icon: Utensils },
-  { to: '/palazzo', label: 'Palazzo', icon: Building2 },
 ];
 
 export function Dock({ active, onNavigate }: { active: Route; onNavigate: (to: Route) => void }) {

@@ -108,7 +108,7 @@ export function BistroScreen() {
         <h2>Noi due</h2>
         <div className="gallery-track">
           {BISTRO_GALLERY.map((photo) => (
-            <div className="frame-wrap" key={photo.id} style={{ transform: `rotate(${photo.rotate})` }}>
+            <div className="frame-wrap" key={photo.id}>
               <div className={`frame ${photo.shape}`}><img src={`/media/p${photo.id}.jpeg`} alt={`Ricordo ${photo.id}`} loading="lazy" /></div>
             </div>
           ))}

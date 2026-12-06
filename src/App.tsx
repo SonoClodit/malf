@@ -8,10 +8,9 @@ import { STORAGE, writeStorage } from './lib/storage';
 import { Home } from './screens/Home';
 import { AlbumScreen } from './screens/Album';
 import { BistroScreen } from './screens/Bistro';
-import { PalazzoScreen } from './screens/Palazzo';
 
 type LightMode = 'auto' | 'day' | 'night';
-const TITLES: Record<Route, string> = { '/': 'MALF', '/album': 'Lo Studio', '/bistro': 'Il Bistrot', '/palazzo': 'MALF CITY' };
+const TITLES: Record<Route, string> = { '/': 'MALF', '/album': 'Lo Studio', '/bistro': 'Il Bistrot' };
 const isNightHour = (date: Date) => date.getHours() < 7 || date.getHours() >= 19;
 
 export function App() {
@@ -54,10 +53,9 @@ export function App() {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
           >
-            {route === '/' && <div className="screen"><Home onNavigate={navigate} /></div>}
+            {route === '/' && <div className="screen"><Home night={night} onNavigate={navigate} /></div>}
             {route === '/album' && <div className="screen"><AlbumScreen /></div>}
             {route === '/bistro' && <div className="screen"><BistroScreen /></div>}
-            {route === '/palazzo' && <PalazzoScreen night={night} onNavigate={navigate} />}
           </motion.div>
         </AnimatePresence>
       </main>

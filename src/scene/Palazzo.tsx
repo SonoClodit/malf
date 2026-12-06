@@ -104,7 +104,7 @@ function Building({ night, onZone }: { night: boolean; onZone: (z: Zone) => void
   );
 }
 
-// Mounted only on the /palazzo route, so no GPU work runs on the other screens.
+// Mounted only while the home shows it, so no GPU work runs on the other screens.
 export function PalazzoScene({ night, onZone }: { night: boolean; onZone: (z: Zone) => void }) {
   const sky = night ? '#17151d' : '#796e68';
   return (
@@ -112,7 +112,7 @@ export function PalazzoScene({ night, onZone }: { night: boolean; onZone: (z: Zo
       <Canvas
         shadows={{ type: THREE.PCFShadowMap }}
         dpr={[1, 2]}
-        camera={{ position: [6.6, 4.8, 9.6], fov: 44 }}
+        camera={{ position: [7.2, 5.2, 10.4], fov: 42 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       >
         <color attach="background" args={[sky]} />
