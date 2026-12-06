@@ -138,7 +138,7 @@ function Pavement() {
     return new THREE.CanvasTexture(canvas);
   }, []);
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.355, 0]} receiveShadow>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.92, 0]} receiveShadow>
       <planeGeometry args={[60, 60]} />
       <meshStandardMaterial color="#4A2632" roughness={1} alphaMap={alpha} transparent depthWrite={false} />
     </mesh>
@@ -230,7 +230,7 @@ function Building({ onZone }: { onZone: (z: Zone) => void }) {
 
       {/* street lamps */}
       {[-2.2, 2.2].map((x) => (
-        <group key={x} position={[x, -0.02, 1.9]}>
+        <group key={x} position={[x, -0.35, 1.9]}>
           <mesh position={[0, 0.55, 0]} castShadow material={iron}><cylinderGeometry args={[0.035, 0.05, 1.1, 10]} /></mesh>
           <mesh position={[0, 1.13, 0]} material={candle}><sphereGeometry args={[0.13, 16, 16]} /></mesh>
         </group>
@@ -326,7 +326,7 @@ export function PalazzoScene({ flyTo, onZone, badgeRefs }: { flyTo: Zone | null;
         <Lighting />
         <Building onZone={onZone} />
         <Pavement />
-        <ContactShadows position={[0, -0.36, 0]} opacity={0.35} scale={14} blur={2.6} far={5} color="#000000" />
+        <ContactShadows position={[0, -0.9, 0]} opacity={0.35} scale={14} blur={2.6} far={5} color="#000000" />
         <Environment frames={1} resolution={256}>
           <color attach="background" args={[PALETTE.horizon]} />
           <Lightformer form="rect" intensity={0.6} position={[0, 6, -4]} scale={[12, 4, 1]} color={PALETTE.rose} />
