@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ChevronRight, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { glowFollow } from '../lib/glow';
+import { Stagger } from '../components/Stagger';
 import { BISTRO_GALLERY } from '../data/content';
 import { MENU, type Dish } from '../data/menu';
 import { Sheet } from '../components/Sheet';
@@ -113,8 +114,9 @@ export function BistroScreen() {
   const nextStatus = (status: OrderStatus): OrderStatus => ORDER_STATUSES[(ORDER_STATUSES.indexOf(status) + 1) % ORDER_STATUSES.length];
 
   return (
-    <div className="screen-inner bistro">
-      <div className="float-hearts" aria-hidden="true">
+    <>
+      <Stagger className="screen-inner bistro">
+      <div className="float-hearts" data-static aria-hidden="true">
         {Array.from({ length: 12 }, (_, i) => (
           <span key={i} style={{ left: `${(i * 8.3) % 100}%`, animationDelay: `${(i * 0.9) % 9}s`, animationDuration: `${11 + (i % 5) * 2}s`, fontSize: `${0.9 + (i % 4) * 0.35}rem` }}>{HEARTS[i % HEARTS.length]}</span>
         ))}
@@ -138,7 +140,7 @@ export function BistroScreen() {
         </div>
       </section>
 
-      <nav className="chips" aria-label="Categorie" ref={chipsRef} data-stuck={chipsStuck}>
+      <nav className="chips" data-static aria-label="Categorie" ref={chipsRef} data-stuck={chipsStuck}>
         {MENU.map((section) => {
           const active = activeSection === section.title;
           return (
@@ -234,11 +236,13 @@ export function BistroScreen() {
       </footer>
 
       {count > 0 && (
-        <div className="order-float">
+        <div className="order-float" data-static>
           <div><small>{count} {count === 1 ? 'piatto' : 'piatti'}</small><strong>💋 {baci(total)}</strong></div>
           <button type="button" className="pill-button small gold" onClick={() => document.getElementById('ordine')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Vedi ordine</button>
         </div>
       )}
+
+      </Stagger>
 
       <Sheet open={detail !== undefined} onClose={() => setDetailId(null)} label={detail?.name ?? 'Dettaglio piatto'}>
         {detail && (
@@ -254,6 +258,6 @@ export function BistroScreen() {
           </>
         )}
       </Sheet>
-    </div>
+    </>
   );
 }

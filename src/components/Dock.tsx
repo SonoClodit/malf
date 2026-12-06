@@ -1,11 +1,12 @@
 import { motion } from 'motion/react';
-import { Camera, Home, Utensils, type LucideIcon } from 'lucide-react';
+import { Building2, Camera, Stars, Utensils, type LucideIcon } from 'lucide-react';
 import type { Route } from '../lib/router';
 
 const ITEMS: { to: Route; label: string; icon: LucideIcon }[] = [
-  { to: '/', label: 'Home', icon: Home },
-  { to: '/album', label: 'Album', icon: Camera },
+  { to: '/', label: 'Palazzo', icon: Building2 },
+  { to: '/album', label: 'Studio', icon: Camera },
   { to: '/bistro', label: 'Bistrot', icon: Utensils },
+  { to: '/rooftop', label: 'Rooftop', icon: Stars },
 ];
 
 // Floating glass dock. The active pill is a shared layout element that springs between tabs.

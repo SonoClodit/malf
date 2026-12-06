@@ -4,12 +4,13 @@ import { Dock } from './components/Dock';
 import { AudioPlayer } from './components/AudioPlayer';
 import { useRoute, type Route } from './lib/router';
 import { STORAGE, writeStorage } from './lib/storage';
-import { Home } from './screens/Home';
+import { HomeScreen } from './screens/Home';
+import { RooftopScreen } from './screens/Rooftop';
 import { AlbumScreen } from './screens/Album';
 import { BistroScreen } from './screens/Bistro';
 
 type LightMode = 'auto' | 'day' | 'night';
-const TITLES: Record<Route, string> = { '/': 'MALF', '/album': 'Lo Studio', '/bistro': 'Il Bistrot' };
+const TITLES: Record<Route, string> = { '/': 'MALF CITY', '/album': 'Lo Studio', '/bistro': 'Il Bistrot', '/rooftop': 'Il Rooftop' };
 const MODES: { value: LightMode; label: string }[] = [
   { value: 'auto', label: 'Auto' },
   { value: 'day', label: 'Giorno' },
@@ -43,7 +44,7 @@ export function App() {
   const dateLabel = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
 
   return (
-    <div className="app" data-theme={theme}>
+    <div className={`app ${route === '/' ? 'route-home' : ''}`} data-theme={theme}>
       <div className="ambient" aria-hidden="true" />
       <header className="topbar">
         <span className="brand" aria-hidden="true">M.</span>
@@ -73,9 +74,10 @@ export function App() {
             exit={{ opacity: 0, filter: 'blur(10px)', scale: 1.015 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           >
-            {route === '/' && <div className="screen"><Home night={night} onNavigate={navigate} /></div>}
+            {route === '/' && <HomeScreen night={night} onNavigate={navigate} />}
             {route === '/album' && <div className="screen"><AlbumScreen /></div>}
             {route === '/bistro' && <div className="screen"><BistroScreen /></div>}
+            {route === '/rooftop' && <div className="screen"><RooftopScreen onNavigate={navigate} /></div>}
           </motion.div>
         </AnimatePresence>
       </main>

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export const ROUTES = ['/', '/album', '/bistro'] as const;
+export const ROUTES = ['/', '/album', '/bistro', '/rooftop'] as const;
 export type Route = (typeof ROUTES)[number];
 
 const toRoute = (path: string): Route => ((ROUTES as readonly string[]).includes(path) ? (path as Route) : '/');
 
-// Minimal History API router: real URLs (/album, /bistro) that work on refresh and deep links.
+// Minimal History API router: real URLs (/album, /bistro, /rooftop) that work on refresh and deep links.
 export function useRoute(): [Route, (to: Route) => void] {
   const [route, setRoute] = useState<Route>(() => toRoute(window.location.pathname));
 

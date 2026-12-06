@@ -7,6 +7,7 @@ import { readJsonStorage, writeStorage, STORAGE, DEFAULT_ROOM_KEY } from '../lib
 import { formatDate } from '../lib/time';
 import { glowFollow } from '../lib/glow';
 import { Sheet } from '../components/Sheet';
+import { Stagger } from '../components/Stagger';
 
 type Pending = { kind: 'album'; albumId: string } | { kind: 'photo'; albumId: string; photoId: string };
 type Status = 'syncing' | 'synced' | 'local';
@@ -150,7 +151,8 @@ export function AlbumScreen() {
   const pendingAlbum = pending && albums.find((a) => a.id === pending.albumId);
 
   return (
-    <div className="screen-inner album">
+    <>
+      <Stagger className="screen-inner album">
       <header className="hero">
         <span className="eyebrow">Malf · studio photography</span>
         <h1>Il nostro <em>album.</em></h1>
@@ -208,6 +210,8 @@ export function AlbumScreen() {
         ))}
       </div>
 
+      </Stagger>
+
       <Sheet open={pending !== null} onClose={() => setPending(null)} label="Conferma eliminazione">
         <span className="eyebrow">Conferma eliminazione</span>
         <h2>{pending?.kind === 'album' ? 'Rimuovere l’album?' : 'Rimuovere questa foto?'}</h2>
@@ -217,7 +221,7 @@ export function AlbumScreen() {
           <button type="button" className="pill-button danger" onClick={() => void confirmDelete()}><Check size={14} /> Elimina</button>
         </div>
       </Sheet>
-    </div>
+    </>
   );
 }
 

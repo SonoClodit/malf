@@ -1,6 +1,6 @@
 # MALF
 
-App per due: Home (Universe, con il Palazzo 3D di New York al centro), Album e Bistrot. Vedi `CLAUDE.md` per struttura e regole.
+App per due: il Palazzo 3D di New York a tutto schermo come home, poi Studio (album), Bistrot (ordini) e Rooftop (Universe). Vedi `CLAUDE.md` per struttura e regole.
 
 ## Sviluppo
 ```

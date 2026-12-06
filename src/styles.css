@@ -86,21 +86,16 @@ em { color: var(--accent); }
 .mode-indicator { position: absolute; inset: 0; border-radius: var(--r-pill); background: var(--glass-strong); box-shadow: var(--ring); }
 
 .stage { position: relative; min-height: 0; overflow: hidden; }
+/* Home: the palazzo fills the screen (100dvh); topbar and bottom float above it. */
+.route-home { grid-template-rows: minmax(0, 1fr); }
+.route-home .stage { grid-row: 1; }
+.route-home .topbar { position: absolute; top: 0; left: 0; right: 0; z-index: 4; background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 78%, transparent), transparent); }
+.route-home .bottom { position: absolute; bottom: 0; left: 0; right: 0; z-index: 4; background: none; }
+.palazzo-full { position: absolute; inset: 0; background: var(--scene-bg); }
 .stage-view { position: absolute; inset: 0; }
 .screen { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .screen::-webkit-scrollbar { display: none; }
 .screen-inner { max-width: 680px; margin: 0 auto; padding: 14px 18px calc(36px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; }
-
-/* Staggered entrance: each direct child rises in with a blur-fade, 50 ms apart. */
-.screen-inner > * { animation: rise 0.7s var(--ease) both; }
-.screen-inner > *:nth-child(2) { animation-delay: 0.05s; }
-.screen-inner > *:nth-child(3) { animation-delay: 0.10s; }
-.screen-inner > *:nth-child(4) { animation-delay: 0.15s; }
-.screen-inner > *:nth-child(5) { animation-delay: 0.20s; }
-.screen-inner > *:nth-child(6) { animation-delay: 0.25s; }
-.screen-inner > *:nth-child(7) { animation-delay: 0.30s; }
-.screen-inner > *:nth-child(n+8) { animation-delay: 0.35s; }
-@keyframes rise { from { opacity: 0; transform: translateY(14px); filter: blur(8px); } to { opacity: 1; transform: none; filter: blur(0); } }
 
 /* Bottom: Dynamic-Island audio pill above a floating glass dock. */
 .bottom { position: relative; padding: 6px 12px calc(env(safe-area-inset-bottom) + 8px); display: flex; flex-direction: column; align-items: center; gap: 8px; }
@@ -115,7 +110,7 @@ em { color: var(--accent); }
 .audio-expanded { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px 12px 58px; color: var(--text-2); font-size: 12px; }
 .audio-expanded button { color: var(--accent); font-weight: 700; font-size: 12px; }
 
-.dock { width: min(360px, 100%); display: grid; grid-template-columns: repeat(3, 1fr); padding: 5px; border-radius: 26px; background: var(--glass); box-shadow: var(--ring), var(--shadow); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+.dock { width: min(400px, 100%); display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px; border-radius: 26px; background: var(--glass); box-shadow: var(--ring), var(--shadow); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
 .dock-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 52px; padding-top: 6px; color: var(--text-2); }
 .dock-item small { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .dock-item.active { color: var(--text); }
@@ -160,13 +155,12 @@ em { color: var(--accent); }
 
 /* ---------- Home ---------- */
 .home .hero h1 { font-size: clamp(46px, 11vw, 72px); }
-.palazzo-card { position: relative; height: clamp(360px, 60vh, 520px); border-radius: 30px; overflow: hidden; box-shadow: var(--ring), var(--shadow); background: var(--scene-bg); }
 .palazzo-canvas, .palazzo-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
 .palazzo-badges { position: absolute; inset: 0; pointer-events: none; }
 .palazzo-badge { position: absolute; left: 0; top: 0; pointer-events: auto; will-change: transform; }
 .palazzo-badge button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--r-pill); background: var(--glass-strong); box-shadow: var(--ring), var(--shadow); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; color: var(--text); transition: transform 0.25s var(--ease); }
 .palazzo-badge button:active { transform: scale(0.95); }
-.palazzo-hint { position: absolute; left: 16px; right: 16px; top: 14px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+.palazzo-hint { position: absolute; left: 16px; right: 16px; top: calc(env(safe-area-inset-top) + 66px); display: flex; justify-content: center; align-items: center; pointer-events: none; }
 .palazzo-hint .eyebrow { color: var(--text); background: var(--glass); padding: 7px 12px; border-radius: var(--r-pill); box-shadow: var(--ring); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
 .scene-fallback { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; color: var(--text); }
 .scene-fallback p { color: var(--text-2); max-width: 300px; font-size: 13px; }
@@ -345,14 +339,12 @@ em { color: var(--accent); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-  .screen-inner > * { animation: none; }
 }
 
 /* Bistrot: drifting hearts behind the content (decorative only). */
 .float-hearts { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; opacity: 0.5; }
 .float-hearts span { position: absolute; bottom: -40px; animation: drift linear infinite; }
 @keyframes drift { from { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; } 10% { opacity: 0.9; } 90% { opacity: 0.9; } to { transform: translate3d(30px, -110vh, 0) rotate(200deg); opacity: 0; } }
-.bistro > *:not(.float-hearts):not(.chips):not(.order-float) { position: relative; z-index: 1; }
 .chips[data-stuck='true'] { box-shadow: var(--ring), var(--shadow); }
 .chips button > span { pointer-events: none; }
 

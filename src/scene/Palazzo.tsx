@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { ContactShadows, Environment, Lightformer, OrbitControls, Sky, Stars } from '@react-three/drei';
+import { ContactShadows, Environment, Lightformer, OrbitControls, Stars } from '@react-three/drei';
 import * as THREE from 'three';
 
 export type Zone = 'album' | 'bistro' | 'universe';
@@ -27,6 +27,42 @@ const HOME_POSE = { pos: new THREE.Vector3(7.2, 5.2, 10.4), look: new THREE.Vect
 const tmpV = new THREE.Vector3();
 const UNIT = new THREE.Vector3(1, 1, 1);
 const HOVER = new THREE.Vector3(1.04, 1.04, 1.04);
+
+// Day sky: a warm gradient dome from the theme tokens. The camera looks down at the palazzo,
+// so the gradient is tuned to the low elevations that are actually on screen (0–15°).
+const SKY_VERTEX = 'varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+const SKY_FRAGMENT = `
+  varying vec3 vDir;
+  uniform vec3 uTop;
+  uniform vec3 uHorizon;
+  uniform vec3 uSun;
+  void main() {
+    float h = clamp(vDir.y, 0.0, 1.0);
+    vec3 col = mix(uHorizon, uTop, smoothstep(0.0, 0.35, h));
+    float s = max(dot(normalize(vDir), normalize(uSun)), 0.0);
+    col += vec3(1.0, 0.9, 0.72) * pow(s, 14.0) * 0.22;
+    gl_FragColor = vec4(col, 1.0);
+  }`;
+
+function DaySky() {
+  const material = useMemo(() => new THREE.ShaderMaterial({
+    vertexShader: SKY_VERTEX,
+    fragmentShader: SKY_FRAGMENT,
+    uniforms: {
+      uTop: { value: new THREE.Color('#7DB4E3') },
+      uHorizon: { value: new THREE.Color('#D9EAF5') },
+      uSun: { value: new THREE.Vector3(4, 2.4, 6) },
+    },
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+  }), []);
+  return (
+    <mesh renderOrder={-1} material={material}>
+      <sphereGeometry args={[400, 48, 24]} />
+    </mesh>
+  );
+}
 
 // Painted signage: drawn once on a canvas texture, so no remote font is needed.
 function useSignTexture(text: string, accent: string) {
@@ -253,7 +289,7 @@ export function PalazzoScene({ night, flyTo, onZone, badgeRefs }: { night: boole
         shadows={{ type: THREE.PCFShadowMap }}
         dpr={[1, 2]}
         performance={{ min: 0.6 }}
-        camera={{ position: [HOME_POSE.pos.x, HOME_POSE.pos.y, HOME_POSE.pos.z], fov: 40 }}
+        camera={{ position: [HOME_POSE.pos.x, HOME_POSE.pos.y, HOME_POSE.pos.z], fov: 40, near: 0.1, far: 2000 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       >
         {night ? (
@@ -264,8 +300,7 @@ export function PalazzoScene({ night, flyTo, onZone, badgeRefs }: { night: boole
           </>
         ) : (
           <>
-            <Sky distance={450000} sunPosition={[6, 3.2, 5]} inclination={0.48} azimuth={0.2} rayleigh={1.2} turbidity={4} />
-            <fog attach="fog" args={['#EBDCC8', 16, 34]} />
+            <DaySky />
           </>
         )}
         <Lighting night={night} />
