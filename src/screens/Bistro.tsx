@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { glowFollow } from '../lib/glow';
 import { Stagger } from '../components/Stagger';
@@ -28,17 +28,31 @@ export function BistroScreen() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [ordersError, setOrdersError] = useState(false);
   const [activeSection, setActiveSection] = useState(MENU[0].title);
+  // A tapped category stays selected until the user scrolls by hand. Short sections at the end of the
+  // menu can never reach the reading band, so the observer would otherwise jump to the last one.
+  const pinned = useRef(false);
 
   // The category bar follows the section that is in the middle of the screen.
   useEffect(() => {
     const sections = MENU.map((section) => document.getElementById(`menu-${encodeURIComponent(section.title)}`)).filter(Boolean) as HTMLElement[];
     const observer = new IntersectionObserver((entries) => {
+      if (pinned.current) return;
       entries.forEach((entry) => {
         if (entry.isIntersecting) setActiveSection(decodeURIComponent(entry.target.id.replace('menu-', '')));
       });
     }, { rootMargin: '-35% 0px -55% 0px' });
     sections.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    // Any real user gesture releases the pin; the programmatic scroll of a tap does not fire these.
+    const release = () => { pinned.current = false; };
+    window.addEventListener('touchstart', release, { passive: true });
+    window.addEventListener('wheel', release, { passive: true });
+    window.addEventListener('pointerdown', release, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('touchstart', release);
+      window.removeEventListener('wheel', release);
+      window.removeEventListener('pointerdown', release);
+    };
   }, []);
 
   const dishes = useMemo(() => Object.fromEntries([...MENU.flatMap((s) => s.items), ...custom].map((d) => [d.id, d])), [custom]);
@@ -143,7 +157,7 @@ export function BistroScreen() {
       <CategoryBar data-static
         titles={MENU.map((section) => section.title)}
         active={activeSection}
-        onSelect={(title) => { setActiveSection(title); document.getElementById(`menu-${encodeURIComponent(title)}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
+        onSelect={(title) => { pinned.current = true; setActiveSection(title); document.getElementById(`menu-${encodeURIComponent(title)}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
       />
       {MENU.map((section) => (
         <section className="menu-section card" id={`menu-${encodeURIComponent(section.title)}`} key={section.title}>
