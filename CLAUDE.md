@@ -63,7 +63,7 @@ scripts/                geometria e asset del logo (python + node)
 ## Regole
 - **Routing:** navigare con `navigate()` e `goBack(fallback)` da `lib/router.ts`. Nessun `href` verso route interne. `vercel.json` riscrive tutto su `index.html`, tranne `/api/*`.
 - **Home senza siti personali:** non aggiungere sezioni o funzioni per link manuali.
-- **iOS, bordo inferiore:** la fascia sotto il viewport non è disegnabile: contenuto spinto lì viene tagliato (provato: la dock spariva). Non usare offset negativi sul fondo.
+- **iOS, bordo inferiore:** con `status-bar-style: black-translucent` iOS sposta la pagina in alto e lascia sotto una fascia non disegnabile, alta come la barra di stato. Lo stile ora è `default`: la pagina parte sotto la barra di stato e arriva in fondo. Le icone installate prima possono restare col vecchio stile: lì `watchBottomBand` (classe `bottom-band`) azzera il margine della dock. Nessun offset negativo sul fondo.
 - **iOS, bordo superiore:** iOS sfoca la zona della barra di stato fino a circa 85pt dal bordo. Logo e titolo stanno sotto: topbar con `padding-top: calc(env(safe-area-inset-top) + 24px)`. Non riportarli più in alto. `theme-color` = colore della topbar.
 - **Diagnostica:** Palazzo → Impostazioni → Misure del dispositivo.
 - **Nebbia della scena:** volumetrica, riscritta negli `ShaderChunk` in `scene/surfaces.ts`. Lì `fog.near` è il tempo e `fog.far` la densità: non sono distanze.

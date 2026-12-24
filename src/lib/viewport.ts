@@ -30,6 +30,18 @@ function safeAreas() {
   return result;
 }
 
+// With the translucent status bar (icons installed before Christmas 2026) iOS shifts the page up and leaves an empty
+// strip under it, which already clears the home indicator: the bar then needs no padding of its own.
+// With the current status bar the page starts below it (no top inset) and reaches the bottom of the screen.
+export function watchBottomBand() {
+  const update = () => {
+    const { gap, safeTop } = measureViewport();
+    document.documentElement.classList.toggle('bottom-band', gap > 30 && parseFloat(safeTop) > 30);
+  };
+  update();
+  window.addEventListener('resize', update);
+}
+
 export function measureViewport(): ViewportMetrics {
   const standalone = isStandalone();
   const portrait = window.innerHeight >= window.innerWidth;

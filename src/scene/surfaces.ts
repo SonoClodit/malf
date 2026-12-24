@@ -118,6 +118,13 @@ export const asphalt = once(() => bake(512, 2.2, 1, (u, v) => {
   return { height: grain * (1 - wet) * 0.8, tone: (0.55 + grain * 0.3 + broad * 0.2) * (1 - wet * 0.45), rough: 0.92 - wet * 0.84, ao: 0.75 + grain * 0.25 };
 }));
 
+// Fresh snow: soft lumps with a fine sparkle of grain.
+export const snowfield = once(() => bake(256, 2.6, 0.6, (u, v) => {
+  const lumps = fbm(u, v, 5, 4, 51);
+  const grain = fbm(u, v, 64, 2, 8);
+  return { height: lumps * 1.6 + grain * 0.12, tone: 0.86 + lumps * 0.14, rough: 0.78 + grain * 0.2, ao: 0.7 + lumps * 0.3 };
+}));
+
 type Look = { rim?: number; rimColor?: string; sss?: number };
 
 // Adds a fresnel rim and, for thin things (awnings, leaves, lamp globes), light scattering through them.

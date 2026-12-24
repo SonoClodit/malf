@@ -7,18 +7,18 @@ import { enhance } from './surfaces';
 
 // Moving air: leaves in the wind, falling petals, steam from the street, light cones under the lamps.
 // All of it runs on the graphics chip; each system is a single draw call.
-const time = { value: 0 };
+export const time = { value: 0 };
 export function AirClock() {
   useFrame((_, dt) => { if (!STILL) time.value += Math.min(dt, 0.1); });
   return null;
 }
 
 export type Tree = [x: number, z: number, scale: number];
-const LEAVES_PER_TREE = 190;
+const LEAVES_PER_TREE = 420;
 const BLOSSOM = ['#E3A5B0', '#D98A9C', '#F0C4C8', '#C5748A'];
 
 // Instanced foliage: one small folded leaf repeated around every crown.
-export function Foliage({ trees, base, snow }: { trees: Tree[]; base: number; snow: boolean }) {
+export function Foliage({ trees, base }: { trees: Tree[]; base: number }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const count = trees.length * LEAVES_PER_TREE;
   const geometry = useMemo(() => {
@@ -51,18 +51,18 @@ export function Foliage({ trees, base, snow }: { trees: Tree[]; base: number; sn
         const y = 1 - (2 * (i + 0.5)) / LEAVES_PER_TREE;
         const a = i * 2.39996 + t;
         const r = Math.sqrt(1 - y * y);
-        const reach = (0.44 + 0.1 * Math.sin(i * 7.3)) * s;
+        const reach = (0.47 + 0.09 * Math.sin(i * 7.3)) * s;
         dummy.position.set(x + Math.cos(a) * r * reach, base + 1.2 * s + y * reach * 0.76, z + Math.sin(a) * r * reach);
         dummy.rotation.set(i * 1.7, i * 2.9, i * 0.8);
         dummy.scale.setScalar(0.9 + 0.5 * Math.abs(Math.sin(i * 3.1)));
         dummy.updateMatrix();
         mesh.current!.setMatrixAt(t * LEAVES_PER_TREE + i, dummy.matrix);
-        mesh.current!.setColorAt(t * LEAVES_PER_TREE + i, color.set(snow && i % 3 === 0 ? '#F6E9EC' : BLOSSOM[i % BLOSSOM.length]));
+        mesh.current!.setColorAt(t * LEAVES_PER_TREE + i, color.set(BLOSSOM[i % BLOSSOM.length]));
       }
     });
     mesh.current.instanceMatrix.needsUpdate = true;
     if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true;
-  }, [trees, base, snow]);
+  }, [trees, base]);
   useEffect(() => () => { geometry.dispose(); material.dispose(); }, [geometry, material]);
   return <instancedMesh ref={mesh} args={[geometry, material, count]} frustumCulled={false} raycast={() => null} />;
 }

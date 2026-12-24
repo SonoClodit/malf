@@ -5,19 +5,19 @@ import * as THREE from 'three';
 import { AirClock, Foliage, LightCones, Petals, Steam, type Tree } from './Atmosphere';
 import { Batch, paint } from './batch';
 import { STILL } from './motion';
-import { asphalt, brick, concrete, enhance, fbm } from './surfaces';
+import { asphalt, brick, concrete, enhance, fbm, snowfield } from './surfaces';
 
 // The block around the palazzo, in building-local space: MALF stands on the corner of a street (along x)
 // and an avenue (along z). Everything still is merged into a handful of meshes.
 const ROAD = -0.37;
-const WALK = -0.26;
+export const WALK = -0.26;
 const CURB = { x: 3.7, z: 3.2 };
 const FAR = { x: 8.1, z: 7.2 };
 export const FOUNTAIN: [number, number, number] = [3.02, WALK, 2.46];
 
 
-const TREES: Tree[] = [[-3.5, 2.55, 1], [-6, 2.55, 1.15], [-9, 2.55, 1], [3.1, -1.9, 1.05], [3.1, -4.6, 1.2], [3.1, -7.6, 1], [8.7, -1.2, 1.1], [8.7, -4.6, 1]];
-const LAMPS: [number, number][] = [[-4.7, 2.75], [-7.6, 2.75], [3.25, -3.2], [3.25, -6.4], [8.5, 1.9], [8.5, -3]];
+export const TREES: Tree[] = [[-3.5, 2.55, 1], [-6, 2.55, 1.15], [-9, 2.55, 1], [3.1, -1.9, 1.05], [3.1, -4.6, 1.2], [3.1, -7.6, 1], [8.7, -1.2, 1.1], [8.7, -4.6, 1]];
+export const LAMPS: [number, number][] = [[-4.7, 2.75], [-7.6, 2.75], [3.25, -3.2], [3.25, -6.4], [8.5, 1.9], [8.5, -3]];
 // Tops of the light cones: the lamps above plus the two in front of MALF.
 const CONES: [number, number, number][] = [...LAMPS.map(([x, z]): [number, number, number] => [x, WALK + 1.58, z]), [-2.2, 0.78, 1.9], [2.2, 0.78, 1.9]];
 
@@ -27,7 +27,7 @@ const pick = <T,>(list: T[]) => list[Math.floor(random() * list.length)];
 const LIT = ['#FFC27A', '#FFB05E', '#FFD9A6', '#FFA860', '#FFCB8E'];
 
 type House = { x: number; z: number; w: number; d: number; h: number; color: string; trim?: string; tank?: boolean; escape?: boolean; west?: boolean };
-const HOUSES: House[] = [
+export const HOUSES: House[] = [
   // same street, west of MALF
   { x: -3.42, z: 0, w: 2.3, d: 2.3, h: 3.9, color: '#C98A3C', trim: '#F0DFC4', escape: true },
   { x: -5.75, z: -0.05, w: 2.3, d: 2.3, h: 5.1, color: '#5F8F7E', trim: '#EAD8BE', tank: true },
@@ -50,6 +50,10 @@ const HOUSES: House[] = [
 ];
 const TOWERS = [[-13, -14, 3.4, 13], [-9, -19, 3.6, 18], [-5, -15, 3, 14], [-1.4, -21, 3.4, 21], [2.6, -17.5, 2.6, 15], [6, -24, 4, 24], [9.4, -17, 3, 13], [13.5, -16, 3.6, 19], [17, -11, 3.6, 14], [-17.5, -9, 4, 15]];
 
+// Christmas paint for the houses: fir green, red, gold, cream.
+const FESTIVE = ['#C9A25E', '#2F7355', '#A8383F', '#D9C6A4', '#2F7355', '#2F7355', '#B4483F', '#D0A555', '#7E2E3C', '#A8383F', '#2F6B50', '#A8383F', '#D0A555', '#2F7355', '#B4483F'];
+const SNOW = '#FBF7F6';
+
 function waterTank(wood: Batch, metal: Batch, x: number, y: number, z: number, s = 1) {
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) metal.box(0.035 * s, 0.42 * s, 0.035 * s, x + dx * 0.19 * s, y + 0.21 * s, z + dz * 0.19 * s, '#3A2228');
   metal.box(0.5 * s, 0.035 * s, 0.5 * s, x, y + 0.42 * s, z, '#3A2228');
@@ -70,14 +74,25 @@ function buildCity(snow: boolean) {
   const paintwork = new Batch();
   const towers = new Batch();
   const leaves = new Batch();
+  const drifts = new Batch();
+  // A soft heap of snow: a flattened ball with its surface moved by noise.
+  const heap = (x: number, y: number, z: number, w: number, h: number, d: number, turn = 0) => {
+    const ball = new THREE.SphereGeometry(0.5, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+    const p = ball.getAttribute('position') as THREE.BufferAttribute;
+    const uv = ball.getAttribute('uv');
+    for (let k = 0; k < p.count; k += 1) { const n = 0.8 + 0.4 * fbm(uv.getX(k), uv.getY(k), 6, 2, Math.floor(random() * 3)); p.setXYZ(k, p.getX(k) * n * w, p.getY(k) * n * h * 2, p.getZ(k) * n * d); }
+    ball.computeVertexNormals();
+    drifts.add(ball, SNOW, [x, y, z], turn);
+  };
 
-  for (const house of HOUSES) {
-    const { x, z, w, d, h, color, trim = '#D9C3AC' } = house;
+  HOUSES.forEach((house, index) => {
+    const { x, z, w, d, h, trim = '#D9C3AC' } = house;
+    const color = snow ? FESTIVE[index] : house.color;
     const base = WALK;
     const top = base + h;
     walls.box(w, h, d, x, base + h / 2, z, color, 1, 0.45);
     stone.box(w + 0.16, 0.14, d + 0.16, x, top, z, trim);
-    stone.box(w + 0.28, 0.1, d + 0.28, x, top + 0.12, z, snow ? '#F1E6E8' : trim, 0.9);
+    stone.box(w + 0.28, 0.1, d + 0.28, x, top + 0.12, z, trim, 0.9);
     stone.box(w + 0.05, 0.06, d + 0.05, x, base + 1.12, z, trim);
     if (house.tank) waterTank(wood, metal, x - w * 0.18, top + 0.15, z - d * 0.1, 1.35);
     else { stone.box(0.4, 0.42, 0.3, x + w * 0.2, top + 0.3, z - 0.2, '#8C5A50'); metal.cylinder(0.05, 0.05, 0.3, x - w * 0.25, top + 0.3, z, '#3A2228'); }
@@ -99,7 +114,8 @@ function buildCity(snow: boolean) {
           const on = random() < 0.56;
           put(on ? lit : glass, along, y, 0.03, 0.32, 0.5, 0.03, on ? pick(LIT) : '#3B2630', on ? 0.5 + random() * 0.75 : 1);
           put(metal, along, y, 0.048, 0.32, 0.025, 0.02, '#3A2228');
-          put(stone, along, y - 0.33, 0.05, 0.48, 0.05, 0.12, snow ? '#F1E6E8' : trim);
+          put(stone, along, y - 0.33, 0.05, 0.48, 0.05, 0.12, trim);
+          if (snow) put(drifts, along, y - 0.295, 0.055, 0.46, 0.035, 0.12, SNOW);
         }
         if (house.escape && (nz || nx < 0)) {
           put(metal, 0, y - 0.36, 0.2, span * 0.62, 0.03, 0.36, '#2A161C');
@@ -111,13 +127,19 @@ function buildCity(snow: boolean) {
       put(paintwork, 0, base + 0.55, 0.02, span * 0.92, 1.02, 0.06, pick(['#A8324A', '#2F6F69', '#C9862F', '#6B3A5C', '#315A48']));
       put(lit, -span * 0.12, base + 0.5, 0.055, span * 0.5, 0.62, 0.03, pick(LIT), 0.95);
       put(glass, span * 0.3, base + 0.44, 0.055, 0.32, 0.78, 0.03, '#4A2A34');
+      if (snow) put(drifts, 0, base + 1.0, 0.2, span * 0.92, 0.045, 0.42, SNOW);
       for (let s = 0; s < 6; s += 1) put(paintwork, ((s + 0.5) / 6 - 0.5) * span * 0.9, base + 0.96, 0.2, (span * 0.9) / 6, 0.05, 0.4, s % 2 ? '#F3E6D2' : pick(['#A8324A', '#2F6F69', '#C9862F']));
     };
     if (z > -4) face(0, 1);
     if (house.west) face(-1, 0);
     else if (x > 0) face(1, 0);
     else if (h > 7) face(0, 1);
-  }
+    if (snow) {
+      drifts.box(w + 0.3, 0.1, d + 0.3, x, top + 0.21, z, SNOW);
+      heap(x + w * 0.1, top + 0.24, z + d * 0.1, w * 0.8, 0.09, d * 0.7);
+      if (house.tank) drifts.cylinder(0.02, 0.36, 0.25, x - w * 0.18, top + 0.15 + 1.48, z - d * 0.1, SNOW, 18);
+    }
+  });
 
   for (const [x, z, w, h] of TOWERS) {
     towers.box(w, h, w, x, h / 2 - 0.4, z, '#6A3A4C');
@@ -127,11 +149,12 @@ function buildCity(snow: boolean) {
   }
 
   // sidewalks: the MALF block, and the far sides of the two roads
-  const walk = snow ? '#E4D3D6' : '#A98F88';
-  const curb = snow ? '#F1E6E8' : '#C9B3A4';
+  const walk = '#A98F88';
+  const curb = '#C9B3A4';
   const slab = (x0: number, x1: number, z0: number, z1: number) => {
     stone.box(x1 - x0, WALK - ROAD + 0.1, z1 - z0, (x0 + x1) / 2, (WALK + ROAD - 0.1) / 2, (z0 + z1) / 2, walk);
     stone.box(x1 - x0 + 0.1, WALK - ROAD + 0.08, z1 - z0 + 0.1, (x0 + x1) / 2, (WALK + ROAD - 0.1) / 2, (z0 + z1) / 2, curb, 0.8);
+    if (snow) drifts.box(x1 - x0 - 0.06, 0.04, z1 - z0 - 0.06, (x0 + x1) / 2, WALK + 0.012, (z0 + z1) / 2, SNOW);
   };
   slab(-30, CURB.x, -30, CURB.z);
   slab(FAR.x, 34, -30, CURB.z);
@@ -156,6 +179,19 @@ function buildCity(snow: boolean) {
     stripe(0.24, 0.8, x, FAR.z + 0.7, '#EFE2D2');
   }
 
+  if (snow) {
+    // ploughed heaps along the kerbs, and snow on the parked cars
+    for (let i = 0; i < 26; i += 1) {
+      const at = -20 + i * 0.86 + random() * 0.3;
+      if (at < 1.9) heap(at, ROAD, CURB.z + 0.12, 1.1, 0.13 + random() * 0.08, 0.42);
+      if (at < 1.5) heap(CURB.x + 0.12, ROAD, at, 0.42, 0.13 + random() * 0.08, 1.1);
+      if (at < 1.5) heap(FAR.x - 0.12, ROAD, at, 0.42, 0.12 + random() * 0.08, 1.1);
+      if (at < 1.9) heap(at, ROAD, FAR.z - 0.12, 1.1, 0.12 + random() * 0.08, 0.42);
+    }
+    PARKED.forEach(({ at: [x, z], turn }) => { heap(x, ROAD + 0.615, z, 0.6, 0.07, 0.6, turn); });
+    heap(0, WALK + 0.25, 2.85, 0.13, 0.03, 0.13);
+  }
+
   // street trees in bloom, lamps along the sidewalks, hydrant, traffic lights
   const tree = (x: number, z: number, s: number) => {
     wood.cylinder(0.035 * s, 0.06 * s, 0.95 * s, x, WALK + 0.47 * s, z, '#5B3A34', 7);
@@ -171,12 +207,14 @@ function buildCity(snow: boolean) {
       }
       const angle = i * 2.4;
       const r = i ? 0.27 * s : 0;
-      leaves.add(blob, snow && i % 2 ? '#F6E9EC' : pick(['#D98A9C', '#C5748A', '#E3A5B0', '#CF7F86']), [x + Math.cos(angle) * r, WALK + (1.05 + random() * 0.34) * s, z + Math.sin(angle) * r], 0, 1, 0.5);
+      leaves.add(blob, pick(['#D98A9C', '#C5748A', '#E3A5B0', '#CF7F86']), [x + Math.cos(angle) * r, WALK + (1.05 + random() * 0.34) * s, z + Math.sin(angle) * r], 0, 1, 0.5);
     }
   };
-  TREES.forEach(([x, z, s]) => tree(x, z, s));
+  // At Christmas the street trees are firs: see Christmas.tsx.
+  if (!snow) TREES.forEach(([x, z, s]) => tree(x, z, s));
   const lamp = (x: number, z: number) => {
-    metal.cylinder(0.03, 0.05, 1.5, x, WALK + 0.75, z, '#2A161C', 8);
+    if (snow) for (let i = 0; i < 12; i += 1) metal.cylinder(0.042, 0.042, 0.125, x, WALK + 0.1 + i * 0.125, z, i % 2 ? '#F6EFE8' : '#C3202F', 8);
+    else metal.cylinder(0.03, 0.05, 1.5, x, WALK + 0.75, z, '#2A161C', 8);
     metal.cylinder(0.06, 0.08, 0.12, x, WALK + 0.06, z, '#2A161C', 8);
     lit.add(new THREE.SphereGeometry(0.11, 14, 10), '#FFD29A', [x, WALK + 1.58, z], 0, 2.1);
   };
@@ -197,7 +235,8 @@ function buildCity(snow: boolean) {
 
   return {
     walls: walls.build(), stone: stone.build(), metal: metal.build(), lit: lit.build(), glass: glass.build(), wood: wood.build(),
-    paintwork: paintwork.build(), towers: towers.build(), leaves: leaves.build(), marks: marks.build(),
+    paintwork: paintwork.build(), towers: towers.build(), marks: marks.build(),
+    ...(snow ? { drifts: drifts.build() } : { leaves: leaves.build() }),
   };
 }
 
@@ -400,7 +439,7 @@ function Fountain() {
     <group position={FOUNTAIN}>
       <mesh geometry={basin} material={marble} castShadow receiveShadow />
       <mesh material={water} position={[0, 0.2, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.455, 36]} /></mesh>
-      <mesh material={spill} position={[0, 0.006, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}><circleGeometry args={[1.25, 36]} /></mesh>
+      <mesh material={spill} position={[0, 0.036, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}><circleGeometry args={[1.25, 36]} /></mesh>
       <mesh geometry={jets}><meshBasicMaterial vertexColors transparent opacity={0.55} depthWrite={false} /></mesh>
     </group>
   );
@@ -424,24 +463,25 @@ export function City({ snow }: { snow: boolean }) {
       paintwork: enhance(new THREE.MeshStandardMaterial({ ...plain, roughness: 0.5 })),
       towers: new THREE.MeshStandardMaterial({ ...plain, roughness: 0.9, emissive: '#FFFFFF', emissiveMap: windows, emissiveIntensity: 0.9 }),
       leaves: enhance(new THREE.MeshStandardMaterial({ ...plain, roughness: 0.8 }), { rim: 0.5, sss: 1.6 }),
+      drifts: enhance(new THREE.MeshStandardMaterial({ ...plain, ...snowfield() }), { rim: 0.22, rimColor: '#FFE3DC', sss: 0.35 }),
       marks: new THREE.MeshStandardMaterial({ ...plain, roughness: 0.7, transparent: true, opacity: snow ? 0.35 : 0.62, depthWrite: false }),
     };
   }, [windows, snow]);
   useEffect(() => () => { Object.values(parts).forEach((g) => g.dispose()); }, [parts]);
   useEffect(() => () => { Object.values(materials).forEach((m) => m.dispose()); }, [materials]);
   const cast = ['walls', 'metal', 'wood', 'leaves', 'paintwork'];
-  const receive = ['walls', 'stone', 'paintwork', 'marks'];
+  const receive = ['walls', 'stone', 'paintwork', 'marks', 'drifts'];
   return (
     <>
-      {(Object.keys(parts) as (keyof typeof parts)[]).map((key) => (
-        <mesh key={key} geometry={parts[key]} material={materials[key]} castShadow={cast.includes(key)} receiveShadow={receive.includes(key)} raycast={() => null} />
+      {(Object.entries(parts) as [keyof typeof materials, THREE.BufferGeometry][]).map(([key, geometry]) => (
+        <mesh key={key} geometry={geometry} material={materials[key]} castShadow={cast.includes(key)} receiveShadow={receive.includes(key)} raycast={() => null} />
       ))}
       {/* Wet road: a planar reflection, sharp in the puddles and blurred on the rough asphalt. */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, ROAD, 0]} receiveShadow raycast={() => null}>
         <planeGeometry args={[80, 80]} />
         <MeshReflectorMaterial
           resolution={512} blur={[220, 60]} mixBlur={1} mixStrength={3.4} mixContrast={1} mirror={0.55} depthScale={0}
-          map={wet.map} normalMap={wet.normalMap} roughnessMap={wet.roughnessMap} color={snow ? '#85808A' : '#5C5660'} roughness={1} metalness={0.1}
+          map={wet.map} normalMap={wet.normalMap} roughnessMap={wet.roughnessMap} color={snow ? '#8C8A92' : '#5C5660'} roughness={1} metalness={0.1}
           map-repeat={[16, 16]} normalMap-repeat={[16, 16]} roughnessMap-repeat={[16, 16]}
         />
       </mesh>
@@ -450,7 +490,7 @@ export function City({ snow }: { snow: boolean }) {
       <Neon text="JAZZ" color="#F07A9A" at={[2.5, 2.1, -4.7]} size={[0.32, 1.2]} vertical />
       <Neon text="DINER" color="#FF8A6B" at={[9.36, 1, 0.4]} size={[1.3, 0.34]} turn={-Math.PI / 2} />
       <AirClock />
-      <Foliage trees={TREES} base={WALK} snow={snow} />
+      {!snow && <Foliage trees={TREES} base={WALK} />}
       <LightCones lamps={CONES} base={WALK} />
       <Steam />
       {!snow && <Petals />}

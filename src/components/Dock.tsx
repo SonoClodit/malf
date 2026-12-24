@@ -2,6 +2,7 @@ import { Building2, Camera, Stars, Utensils, type LucideIcon } from 'lucide-reac
 import { navigate, type Tab } from '../lib/router';
 import { useBistro } from '../state/bistro';
 import { scrollToTop } from './Page';
+import { SnowCap } from './SnowCap';
 
 const ITEMS: { to: Tab; label: string; icon: LucideIcon }[] = [
   { to: '/', label: 'Palazzo', icon: Building2 },
@@ -15,6 +16,7 @@ export function Dock({ active }: { active: Tab }) {
   const { openOrders } = useBistro();
   return (
     <nav className="dock" aria-label="Navigazione MALF">
+      <SnowCap on="dock" />
       {ITEMS.map(({ to, label, icon: Icon }) => {
         const isActive = active === to;
         const badge = to === '/bistro' ? openOrders.length : 0;

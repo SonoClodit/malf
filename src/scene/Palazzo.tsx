@@ -167,9 +167,13 @@ const mural = () => paint(1024, 512, (ctx) => {
   ctx.fillText('MA', 512, 500);
 });
 
-const COLORS = { brick: '#C4566A', studio: '#2F857C', bistro: '#D9912F', cornice: '#3F9187', cream: '#F3E3CB', iron: '#2A161C', door: '#A8324A' };
+const DAILY = { brick: '#C4566A', studio: '#2F857C', bistro: '#D9912F', cornice: '#3F9187', cream: '#F3E3CB', iron: '#2A161C', door: '#A8324A' };
 
-function buildPalazzo() {
+// Christmas dress: fir green, candy red, gold, snow white.
+const FESTIVE: typeof DAILY = { brick: '#B8323F', studio: '#1F7A52', bistro: '#DDA63A', cornice: '#1F7A52', cream: '#FBF1E2', iron: '#2A161C', door: '#C3202F' };
+
+function buildPalazzo(christmas: boolean) {
+  const COLORS = christmas ? FESTIVE : DAILY;
   const walls = new Batch().box(3.95, 2.9, 2.25, 0, 1.34, 0, COLORS.brick, 1, 0.6);
   const stone = new Batch()
     .box(5.4, 0.22, 3.5, 0, -0.23, 0, '#B79A90')
@@ -191,7 +195,7 @@ function buildPalazzo() {
     trim.box(0.58, 0.12, 0.13, x, 1.67, 1.22, n % 2 ? COLORS.studio : COLORS.bistro);
     iron.box(0.03, 0.62, 0.02, x, 2.07, 1.205, COLORS.studio);
     iron.box(0.48, 0.03, 0.02, x, 2.12, 1.205, COLORS.studio);
-    for (let i = 0; i < 6; i += 1) leaves.add(new THREE.IcosahedronGeometry(0.05 + (i % 3) * 0.008, 1), ['#4F8B5E', '#E58A98', '#D94F62'][(i + n) % 3], [x - 0.22 + i * 0.088, 1.76, 1.24]);
+    for (let i = 0; i < 6; i += 1) leaves.add(new THREE.IcosahedronGeometry(0.05 + (i % 3) * 0.008, 1), (christmas ? ['#2F7A4E', '#C3202F', '#1F5F3E'] : ['#4F8B5E', '#E58A98', '#D94F62'])[(i + n) % 3], [x - 0.22 + i * 0.088, 1.76, 1.24]);
   });
   // avenue side: a door, a small window, the lamp above them
   trim.box(0.06, 1.14, 0.62, 1.98, 0.45, 0.55, COLORS.cream).box(0.08, 1.02, 0.48, 1.985, 0.4, 0.55, COLORS.door);
@@ -204,10 +208,10 @@ function buildPalazzo() {
 const WINDOWS = [-1.42, -0.48, 0.48, 1.42];
 
 // Striped canvas awning, sloping out over a shopfront. Light passes through the cloth.
-function awning(color: string) {
+function awning(color: string, light: string) {
   const batch = new Batch();
   for (let i = 0; i < 9; i += 1) {
-    const cloth = i % 2 ? COLORS.cream : color;
+    const cloth = i % 2 ? light : color;
     const x = -0.72 + i * 0.18;
     batch.add(new THREE.BoxGeometry(0.18, 0.015, 0.4).rotateX(0.42), cloth, [x, 0.5, 0.26]);
     batch.add(new THREE.CylinderGeometry(0.09, 0.09, 0.014, 14, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2), cloth, [x, 0.42, 0.44]);
@@ -216,8 +220,9 @@ function awning(color: string) {
 }
 
 function Building({ onZone, christmas, opening }: { onZone: (z: Zone) => void; christmas: boolean; opening: boolean }) {
-  const parts = useMemo(buildPalazzo, []);
-  const cloth = useMemo(() => ({ album: awning(COLORS.studio), bistro: awning(COLORS.door) }), []);
+  const COLORS = christmas ? FESTIVE : DAILY;
+  const parts = useMemo(() => buildPalazzo(christmas), [christmas]);
+  const cloth = useMemo(() => ({ album: awning(COLORS.studio, COLORS.cream), bistro: awning(COLORS.door, COLORS.cream) }), [COLORS]);
   const m = useMemo(() => {
     const plain = { vertexColors: true };
     const view = room();
@@ -245,7 +250,7 @@ function Building({ onZone, christmas, opening }: { onZone: (z: Zone) => void; c
       albumSign: new THREE.MeshBasicMaterial({ map: sign('MALF STUDIO', '#F9EBD2', '#17443F'), color: new THREE.Color(1.25, 1.25, 1.25) }),
       bistroSign: new THREE.MeshBasicMaterial({ map: sign('BISTROT', '#FFE3B0', '#6B1A2C'), color: new THREE.Color(1.25, 1.25, 1.25) }),
     };
-  }, []);
+  }, [COLORS]);
   useEffect(() => () => { Object.values(parts).forEach((g) => g.dispose()); Object.values(cloth).forEach((g) => g.dispose()); }, [parts, cloth]);
   useEffect(() => () => { Object.values(m).forEach((material) => material.dispose()); }, [m]);
   const { iron, candle } = m;
@@ -400,14 +405,14 @@ function BadgeProjector({ refs }: { refs: Record<Zone, HTMLElement | null> }) {
 }
 
 // Night lighting: a soft moon that casts the shadows, a warm sky glow, light spilling from the shops.
-function Lighting() {
+function Lighting({ christmas }: { christmas: boolean }) {
   return (
     <>
       <ambientLight intensity={0.35} color="#FFD0B8" />
-      <hemisphereLight args={['#A88AA6', '#5A3A34', 1.0]} />
-      <directionalLight position={[-7, 11, 9]} intensity={1.5} color="#FFE0D0" castShadow shadow-mapSize={[1024, 1024]} shadow-camera-far={34} shadow-camera-left={-11} shadow-camera-right={11} shadow-camera-top={11} shadow-camera-bottom={-11} shadow-radius={5} shadow-bias={-0.0006} shadow-normalBias={0.03} />
-      <pointLight position={[-1.05, 0.1, 2.2]} color={PALETTE.candle} intensity={6} distance={4.5} decay={2} />
-      <pointLight position={[1.05, 0.1, 2.2]} color={PALETTE.candle} intensity={7} distance={4.5} decay={2} />
+      <hemisphereLight args={[christmas ? '#D6CBDA' : '#A88AA6', christmas ? '#7A5F62' : '#5A3A34', 1]} />
+      <directionalLight position={[-7, 11, 9]} intensity={christmas ? 1.8 : 1.5} color={christmas ? '#FFF1EA' : '#FFE0D0'} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-far={34} shadow-camera-left={-11} shadow-camera-right={11} shadow-camera-top={11} shadow-camera-bottom={-11} shadow-radius={5} shadow-bias={-0.0006} shadow-normalBias={0.03} />
+      <pointLight position={[-1.05, 0.1, 2.2]} color={PALETTE.candle} intensity={christmas ? 1.8 : 6} distance={4.5} decay={2} />
+      <pointLight position={[1.05, 0.1, 2.2]} color={PALETTE.candle} intensity={christmas ? 2.2 : 7} distance={4.5} decay={2} />
       <pointLight position={[2.9, 0.9, 1]} color="#FFA77A" intensity={6} distance={5} decay={2} />
     </>
   );
@@ -439,7 +444,7 @@ export function PalazzoScene({ flyTo, onZone, badgeRefs, christmas }: { flyTo: Z
         <fog attach="fog" args={[PALETTE.haze, 0, 0.05]} />
         <FogDrift />
         <Stars radius={80} depth={40} count={700} factor={3} fade speed={0.3} />
-        <Lighting />
+        <Lighting christmas={christmas} />
         <Building onZone={onZone} christmas={christmas} opening={flyTo === 'gift'} />
         <Environment frames={1} resolution={256}>
           <color attach="background" args={[PALETTE.haze]} />
