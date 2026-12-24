@@ -3,15 +3,15 @@ import { ChevronLeft } from 'lucide-react';
 import { goBack } from '../lib/router';
 import { MalfLogo } from './MalfLogo';
 
-type BarProps = { title: string; subtitle?: ReactNode; back?: string; backLabel?: string; action?: ReactNode };
+type BarProps = { title: string; subtitle?: ReactNode; back?: string; onBack?: () => void; backLabel?: string; action?: ReactNode };
 
 // Top bar of every screen: logo or back button, title, one action.
-export function TopBar({ title, subtitle, back, backLabel = 'Indietro', action }: BarProps) {
+export function TopBar({ title, subtitle, back, onBack, backLabel = 'Indietro', action }: BarProps) {
   return (
     <header className="topbar">
       <div className="topbar-side">
         {back
-          ? <button type="button" className="bar-button" aria-label={backLabel} onClick={() => goBack(back)}><ChevronLeft size={24} /></button>
+          ? <button type="button" className="bar-button" aria-label={backLabel} onClick={onBack ?? (() => goBack(back))}><ChevronLeft size={24} /></button>
           : <MalfLogo variant="monogram" className="brand-mark" title="MALF" />}
       </div>
       <div className="topbar-title"><h1>{title}</h1>{subtitle && <small>{subtitle}</small>}</div>

@@ -5,7 +5,7 @@ Regole operative per questa repo (`SonoClodit/malf`, produzione `malfsite.vercel
 ## Scopo
 MALF è un'app per iPhone/iPad per due persone. Quattro stanze, ognuna su un URL proprio:
 - `/` **Palazzo**: il palazzo 3D di New York a tutto schermo. Tre zone tappabili con volo di camera. L'ingranaggio apre le Impostazioni (codice coppia, sincronizzazione, misure del dispositivo).
-- `/album` **Studio**: griglia di album condivisi. `/album/:id` apre l'album, `/album/:id/:foto` il visore a tutto schermo con didascalia. "Noi due" è un album in sola lettura incluso nell'app.
+- `/album` **Studio**: griglia di album condivisi. `/album/:id` apre l'album, `/album/:id/:foto` il visore a tutto schermo con didascalia. Dalle opzioni dell'album si riordinano le foto trascinandole (`PhotoSorter`); la prima è la copertina. "Noi due" è un album in sola lettura incluso nell'app.
 - `/bistro` **Bistrot**: menù a baci con carrello. `/bistro/ordini`: ordini di entrambi, nuovo → in preparazione → servito.
 - `/rooftop` **Rooftop**: giorni insieme, prossime date, frase di oggi, lettere. Le stanze si raggiungono dal dock e dal Palazzo, non da qui.
 

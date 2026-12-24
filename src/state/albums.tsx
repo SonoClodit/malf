@@ -20,6 +20,7 @@ type AlbumsState = {
   addPhotos: (albumId: string, files: File[]) => Promise<void>;
   setCaption: (albumId: string, photoId: string, caption: string) => void;
   removePhoto: (albumId: string, photoId: string) => void;
+  reorderPhotos: (albumId: string, ids: string[]) => void;
 };
 
 const AlbumsContext = createContext<AlbumsState | null>(null);
@@ -29,6 +30,12 @@ const POLL_MS = 15_000;
 const MAX_CONFLICTS = 4;
 
 const editAlbum = (id: string, change: (album: Album) => Album): Change => (albums) => albums.map((album) => (album.id === id ? change(album) : album));
+
+// Photos in the given order. Ones the list does not know (just added by the other phone) stay at the end.
+export function sortPhotos(photos: Photo[], ids: string[]): Photo[] {
+  const place = new Map(ids.map((id, index) => [id, index]));
+  return [...photos].sort((a, b) => (place.get(a.id) ?? ids.length) - (place.get(b.id) ?? ids.length));
+}
 
 // Mounted once per couple code (keyed by room). Every edit is a function of the album list: it shows at once,
 // is saved in order, and is replayed on the newest version when the other phone saved first.
@@ -124,6 +131,7 @@ export function AlbumsProvider({ room, children }: { room: string; children: Rea
     setCaption: (albumId, photoId, caption) => void apply(editAlbum(albumId, (album) => ({
       ...album, photos: album.photos.map((photo) => (photo.id === photoId ? { ...photo, caption } : photo)),
     }))),
+    reorderPhotos: (albumId, ids) => void apply(editAlbum(albumId, (album) => ({ ...album, photos: sortPhotos(album.photos, ids) }))),
     addPhotos: async (albumId, files) => {
       const added: Photo[] = [];
       let failed = 0;

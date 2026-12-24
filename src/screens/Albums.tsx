@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowDown, ArrowUp, Ellipsis, ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Ellipsis, GripHorizontal, ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Page } from '../components/Page';
+import { PhotoSorter } from '../components/PhotoSorter';
 import { PhotoViewer } from '../components/PhotoViewer';
 import { ConfirmSheet, Sheet } from '../components/Sheet';
 import { BUILT_IN_ALBUM } from '../data/content';
@@ -33,7 +34,7 @@ export function AlbumsScreen() {
 }
 
 function AlbumTile({ album }: { album: Album }) {
-  const cover = album.photos[album.photos.length - 1];
+  const cover = album.photos[0];
   return (
     <button type="button" className="album-tile" onClick={() => navigate(albumPath(album.id))}>
       <span className="cover">{cover ? <img src={cover.thumb ?? cover.data} alt="" loading="lazy" /> : <span className="cover-emoji">{album.emoji || '📍'}</span>}</span>
@@ -65,6 +66,7 @@ function AlbumForm({ album, action, onSave }: { album?: Album; action: string; o
 export function AlbumScreen({ albumId, photoId }: { albumId: string; photoId?: string }) {
   const { albums, status, upload, edit, move, remove, addPhotos } = useAlbums();
   const [panel, setPanel] = useState<'menu' | 'edit' | 'delete' | null>(null);
+  const [sorting, setSorting] = useState(false);
   const readOnly = albumId === BUILT_IN_ALBUM.id;
   const position = albums.findIndex((item) => item.id === albumId);
   const album = readOnly ? BUILT_IN_ALBUM : albums[position];
@@ -73,6 +75,23 @@ export function AlbumScreen({ albumId, photoId }: { albumId: string; photoId?: s
     return (
       <Page id={`album:${albumId}`} title="Studio" back="/album" backLabel="Torna allo Studio">
         <div className="empty"><p>{status === 'loading' ? 'Apro l’album…' : 'Questo album non c’è più.'}</p></div>
+      </Page>
+    );
+  }
+
+  if (sorting) {
+    const done = () => setSorting(false);
+    return (
+      <Page
+        id={`album:${albumId}`}
+        title="Riordina foto"
+        back="/album"
+        onBack={done}
+        backLabel="Torna all’album"
+        action={<button type="button" className="bar-button" aria-label="Fine" onClick={done}><Check size={23} /></button>}
+      >
+        <p className="lead">Tieni premuta una foto e trascinala. La prima è la copertina dell’album.</p>
+        <PhotoSorter album={album} />
       </Page>
     );
   }
@@ -114,8 +133,9 @@ export function AlbumScreen({ albumId, photoId }: { albumId: string; photoId?: s
       <Sheet open={panel === 'menu'} onClose={() => setPanel(null)} title={album.title}>
         <div className="menu">
           <button type="button" onClick={() => setPanel('edit')}><Pencil size={18} /> Modifica album</button>
-          <button type="button" disabled={position <= 0} onClick={() => { move(album.id, -1); setPanel(null); }}><ArrowUp size={18} /> Sposta prima</button>
-          <button type="button" disabled={position === albums.length - 1} onClick={() => { move(album.id, 1); setPanel(null); }}><ArrowDown size={18} /> Sposta dopo</button>
+          <button type="button" disabled={album.photos.length < 2} onClick={() => { setPanel(null); setSorting(true); }}><GripHorizontal size={18} /> Riordina foto</button>
+          <button type="button" disabled={position <= 0} onClick={() => { move(album.id, -1); setPanel(null); }}><ArrowUp size={18} /> Sposta album prima</button>
+          <button type="button" disabled={position === albums.length - 1} onClick={() => { move(album.id, 1); setPanel(null); }}><ArrowDown size={18} /> Sposta album dopo</button>
           <button type="button" className="danger" onClick={() => setPanel('delete')}><Trash2 size={18} /> Elimina album</button>
         </div>
       </Sheet>

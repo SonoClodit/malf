@@ -47,7 +47,7 @@ export const LETTERS = [
 export const BUILT_IN_ALBUM: Album = {
   id: 'noi-due',
   title: 'Noi due',
-  photos: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'hands'].map((id) => ({ id, data: `/media/${id}.jpeg`, thumb: `/media/thumb/${id}.jpeg` })),
+  photos: ['hands', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map((id) => ({ id, data: `/media/${id}.jpeg`, thumb: `/media/thumb/${id}.jpeg` })),
 };
 
 export const song = { videoId: '5ptdEemGjrQ', title: 'La nostra canzone' };
