@@ -6,7 +6,7 @@ import * as THREE from 'three';
 const DECK = 3.25;
 export const GIFT = new THREE.Vector3(0.85, DECK, 0.42);
 const TREE = new THREE.Vector3(-0.72, DECK, 0);
-const FLAKES = 900;
+const FLAKES = 1300;
 
 const SNOW_VERTEX = `
   uniform float uTime;
@@ -36,7 +36,7 @@ function Snow() {
     const position = new Float32Array(FLAKES * 3);
     const seed = new Float32Array(FLAKES);
     for (let i = 0; i < FLAKES; i += 1) {
-      position.set([(Math.random() - 0.5) * 17, Math.random() * 11, (Math.random() - 0.5) * 17], i * 3);
+      position.set([(Math.random() - 0.5) * 24, Math.random() * 11, (Math.random() - 0.5) * 24], i * 3);
       seed[i] = Math.random();
     }
     g.setAttribute('position', new THREE.BufferAttribute(position, 3));
@@ -88,7 +88,7 @@ const SNOW_CAPS: { at: Point; size: Point }[] = [
   { at: [1.8, 3.14, 0], size: [0.9, 0.05, 1.9] },
   { at: [0, 4.24, -0.58], size: [2.24, 0.04, 0.09] },
   ...[-1.42, -0.48, 0.48, 1.42].map((x) => ({ at: [x, 2.48, 1.2] as Point, size: [0.76, 0.04, 0.14] as Point })),
-  ...[-1.05, 1.05].map((x) => ({ at: [x, 1.155, 1.28] as Point, size: [1.52, 0.035, 0.22] as Point })),
+  ...[-1.05, 1.05].map((x) => ({ at: [x, 1.16, 1.28] as Point, size: [1.64, 0.035, 0.22] as Point })),
   { at: [0, -0.11, 1.5], size: [5.4, 0.03, 0.5] },
 ];
 

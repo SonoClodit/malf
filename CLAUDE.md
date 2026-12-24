@@ -66,14 +66,15 @@ scripts/                geometria e asset del logo (python + node)
 - **iOS, bordo inferiore:** la fascia sotto il viewport non è disegnabile: contenuto spinto lì viene tagliato (provato: la dock spariva). Non usare offset negativi sul fondo.
 - **iOS, bordo superiore:** iOS sfoca la zona della barra di stato fino a circa 85pt dal bordo. Logo e titolo stanno sotto: topbar con `padding-top: calc(env(safe-area-inset-top) + 24px)`. Non riportarli più in alto. `theme-color` = colore della topbar.
 - **Diagnostica:** Palazzo → Impostazioni → Misure del dispositivo.
-- **Nebbia della scena:** `fog` abbinato al colore dell'orizzonte (12–30 unità): sfuma il bordo del piano senza schiarire il palazzo.
+- **Nebbia della scena:** volumetrica, riscritta negli `ShaderChunk` in `scene/surfaces.ts`. Lì `fog.near` è il tempo e `fog.far` la densità: non sono distanze.
+- **Quartiere:** `scene/City.tsx` (palazzi, strade, auto, fontana), `Atmosphere.tsx` (foglie, petali, vapore, coni di luce), `Effects.tsx` (bloom, color grading, ACES), `surfaces.ts` (texture procedurali, rim e SSS), `batch.ts` (unione delle geometrie: tutto ciò che è fermo passa da qui). Se il telefono rallenta, `SHARPNESS` abbassa la nitidezza e poi spegne gli effetti.
 - **Dati Album:** l'album salva solo URL `/api/photo?...`, mai base64. Ogni modifica è una funzione applicata alla lista: su 409 si riapplica alla versione più recente. I file delle foto si cancellano solo dopo che la lista è salvata.
 - **Stato:** album, carrello e ordini vivono nei provider sopra le schermate, legati al codice coppia. Non spostarli dentro le schermate: si perderebbero cambiando stanza.
 - **Overlay:** pannelli e visore si montano con `createPortal` su `body`, altrimenti finiscono sotto la dock.
-- **Palazzo 3D:** montato solo sulla home (`HomeScreen`), a tutto schermo. Le etichette sono DOM (`.palazzo-badge`) proiettate dalle ancore 3D (`BadgeProjector`). Il tap fa volare la camera verso la zona (~950 ms) poi naviga. Il cielo di giorno è un gradiente (`DaySky`) sui token: il `Sky` fisico con questo angolo di camera resta pallido.
+- **Palazzo 3D:** montato solo sulla home (`HomeScreen`), a tutto schermo. Le etichette sono DOM (`.palazzo-badge`) proiettate dalle ancore 3D (`BadgeProjector`). Il tap fa volare la camera verso la zona (~950 ms) poi naviga. L'orbita resta sul lato dell'incrocio, dove nessun palazzo copre MALF.
 - **Movimento:** cambio stanza in dissolvenza, dettagli in scorrimento laterale (240 ms). Nessuna sfocatura o cascata d'ingresso.
 - **Scena:** nessun `<Html>` di drei (il suo smontaggio genera errori `removeChild`): le etichette sono DOM. Nessun download di HDR o CDN: l'ambiente è `Lightformer`. La scena è dentro `ErrorBoundary`.
-- **Luci:** massimo 5 `pointLight` (con Natale sono 4) nella scena. Preferire materiali emissive.
+- **Luci:** massimo 5 `pointLight` (con Natale sono 5) nella scena. Preferire materiali emissive.
 - **Allocazioni nel loop:** nessun `new THREE.*` dentro `useFrame`. Usare costanti di modulo.
 - **Barra in basso:** tab bar a tutta larghezza attaccata al bordo, tinta unita uguale allo sfondo (così la fascia iOS sotto il viewport non si nota). Sopra, mini-player con copertina Spotify (`song` in `content.ts`) e barra del carrello.
 - **Audio:** l'iframe YouTube vive nello shell e non si smonta mai; il pulsante segue lo stato riferito dal player. Nessun autoplay: si parte solo da un tap.
