@@ -1,5 +1,3 @@
-import type { Album } from '../lib/api';
-
 export const TOGETHER_SINCE_LABEL = '19 marzo 2026';
 
 export const QUOTES: { quote: string; sub: string }[] = [
@@ -42,12 +40,5 @@ export const LETTERS = [
   { id: 'dedica', title: 'Per la mia Mary', subtitle: 'Una dedica', body: DEDICATION },
   { id: 'sei-mesi', title: 'I primi sei mesi', subtitle: '19 settembre 2026', body: ALBUM_LETTER },
 ];
-
-// Photos shipped with the app: a read-only album in the Studio, never written to the cloud.
-export const BUILT_IN_ALBUM: Album = {
-  id: 'noi-due',
-  title: 'Noi due',
-  photos: ['hands', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map((id) => ({ id, data: `/media/${id}.jpeg`, thumb: `/media/thumb/${id}.jpeg` })),
-};
 
 export const song = { videoId: '5ptdEemGjrQ', title: 'La nostra canzone' };

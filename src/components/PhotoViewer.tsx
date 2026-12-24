@@ -9,7 +9,7 @@ import { useAlbums } from '../state/albums';
 import { ConfirmSheet, Sheet } from './Sheet';
 
 // Full-screen photos: swipe between them, edit the caption, delete. The URL follows the photo on screen.
-export function PhotoViewer({ album, photoId, readOnly }: { album: Album; photoId: string; readOnly: boolean }) {
+export function PhotoViewer({ album, photoId }: { album: Album; photoId: string }) {
   const { setCaption, removePhoto } = useAlbums();
   const track = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState(false);
@@ -64,18 +64,14 @@ export function PhotoViewer({ album, photoId, readOnly }: { album: Album; photoI
       <header className="viewer-bar">
         <button type="button" className="bar-button" aria-label="Chiudi" onClick={close}><X size={22} /></button>
         <span>{index + 1} di {photos.length}</span>
-        {readOnly
-          ? <span className="bar-space" />
-          : <button type="button" className="bar-button" aria-label="Elimina foto" onClick={() => setConfirming(true)}><Trash2 size={19} /></button>}
+        <button type="button" className="bar-button" aria-label="Elimina foto" onClick={() => setConfirming(true)}><Trash2 size={19} /></button>
       </header>
-      {!readOnly && (
-        <footer className="viewer-caption">
-          <button type="button" onClick={() => setEditing(true)}>
-            <b className={photo.caption ? '' : 'muted'}>{photo.caption || 'Aggiungi una didascalia'}</b>
-            {photo.createdAt ? <small>Aggiunta il {formatDate(photo.createdAt)}</small> : null}
-          </button>
-        </footer>
-      )}
+      <footer className="viewer-caption">
+        <button type="button" onClick={() => setEditing(true)}>
+          <b className={photo.caption ? '' : 'muted'}>{photo.caption || 'Aggiungi una didascalia'}</b>
+          {photo.createdAt ? <small>Aggiunta il {formatDate(photo.createdAt)}</small> : null}
+        </button>
+      </footer>
       <Sheet open={editing} onClose={() => setEditing(false)} title="Didascalia">
         <CaptionForm value={photo.caption ?? ''} onSave={(caption) => { setEditing(false); if (caption !== (photo.caption ?? '')) setCaption(album.id, photo.id, caption); }} />
       </Sheet>

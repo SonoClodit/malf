@@ -1,4 +1,4 @@
-export type Photo = { id: string; data: string; thumb?: string; caption?: string; createdAt?: number };
+export type Photo = { id: string; data: string; caption?: string; createdAt?: number };
 export type Album = { id: string; title: string; description?: string; emoji?: string; photos: Photo[] };
 export type AlbumsPayload = { albums: Album[]; updatedAt: number };
 

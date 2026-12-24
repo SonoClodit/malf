@@ -150,14 +150,14 @@ export function PhotoSorter({ album }: { album: Album }) {
               onKeyDown={(event) => onKeyDown(event, item.id)}
               onContextMenu={(event) => event.preventDefault()}
             >
-              <img src={item.thumb ?? item.data} alt="" draggable={false} />
+              <img src={item.data} alt="" draggable={false} />
             </motion.button>
           );
         })}
       </div>
       {lifted && photo && createPortal(
         <div ref={ghost} className="photo-ghost" style={{ width: lifted.size, height: lifted.size, transform: `translate3d(${lifted.x - lifted.dx}px, ${lifted.y - lifted.dy}px, 0) scale(1.06)` }}>
-          <img src={photo.thumb ?? photo.data} alt="" />
+          <img src={photo.data} alt="" />
         </div>,
         document.body,
       )}
