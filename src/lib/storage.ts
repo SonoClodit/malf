@@ -1,12 +1,17 @@
 export const STORAGE = {
   roomKey: 'malf_room_key',
-  albumsCache: 'malf_albums_cache_v2',
-
+  // Per-room keys: the couple code is appended, so switching code never shows another room's data.
+  albums: 'malf_albums_v3:',
+  cart: 'malf_cart_v1:',
 } as const;
 
 export const DEFAULT_ROOM_KEY = 'malf-2026-alfo-mary';
 
-export function readJsonStorage<T>(key: string, fallback: T): T {
+export function readRoom(): string {
+  try { return window.localStorage.getItem(STORAGE.roomKey) || DEFAULT_ROOM_KEY; } catch { return DEFAULT_ROOM_KEY; }
+}
+
+export function readJson<T>(key: string, fallback: T): T {
   try {
     const value = window.localStorage.getItem(key);
     return value ? (JSON.parse(value) as T) : fallback;

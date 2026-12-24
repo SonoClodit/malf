@@ -1,25 +1,57 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 
-export const ROUTES = ['/', '/album', '/bistro', '/rooftop'] as const;
-export type Route = (typeof ROUTES)[number];
+export type Route =
+  | { name: 'home' }
+  | { name: 'albums' }
+  | { name: 'album'; albumId: string; photoId?: string }
+  | { name: 'bistro' }
+  | { name: 'orders' }
+  | { name: 'rooftop' };
 
-const toRoute = (path: string): Route => ((ROUTES as readonly string[]).includes(path) ? (path as Route) : '/');
+export type Tab = '/' | '/album' | '/bistro' | '/rooftop';
 
-// Minimal History API router: real URLs (/album, /bistro, /rooftop) that work on refresh and deep links.
-export function useRoute(): [Route, (to: Route) => void] {
-  const [route, setRoute] = useState<Route>(() => toRoute(window.location.pathname));
+export function parseRoute(path: string): Route {
+  const parts = path.split('/').filter(Boolean).map((part) => {
+    try { return decodeURIComponent(part); } catch { return part; }
+  });
+  if (parts[0] === 'album') return parts[1] ? { name: 'album', albumId: parts[1], photoId: parts[2] } : { name: 'albums' };
+  if (parts[0] === 'bistro') return { name: parts[1] === 'ordini' ? 'orders' : 'bistro' };
+  if (parts[0] === 'rooftop') return { name: 'rooftop' };
+  return { name: 'home' };
+}
 
-  useEffect(() => {
-    const onPop = () => setRoute(toRoute(window.location.pathname));
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
+export function tabOf(route: Route): Tab {
+  if (route.name === 'albums' || route.name === 'album') return '/album';
+  if (route.name === 'bistro' || route.name === 'orders') return '/bistro';
+  return route.name === 'rooftop' ? '/rooftop' : '/';
+}
 
-  const navigate = useCallback((to: Route) => {
-    if (toRoute(window.location.pathname) !== to) window.history.pushState(null, '', to);
-    setRoute(to);
-    window.scrollTo(0, 0);
-  }, []);
+export const albumPath = (albumId: string, photoId?: string) =>
+  `/album/${encodeURIComponent(albumId)}${photoId ? `/${encodeURIComponent(photoId)}` : ''}`;
 
-  return [route, navigate];
+// History API router. Each entry stores how many in-app steps precede it, so "back" never leaves the app.
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((listener) => listener());
+window.addEventListener('popstate', emit);
+
+const depth = () => Number(window.history.state?.depth) || 0;
+
+export function navigate(to: string, options: { replace?: boolean } = {}) {
+  if (to === window.location.pathname) return;
+  if (options.replace) window.history.replaceState({ depth: depth() }, '', to);
+  else window.history.pushState({ depth: depth() + 1 }, '', to);
+  emit();
+}
+
+export function goBack(fallback: string) {
+  if (depth() > 0) window.history.back();
+  else navigate(fallback, { replace: true });
+}
+
+export function useRoute(): Route {
+  const path = useSyncExternalStore(
+    (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    () => window.location.pathname,
+  );
+  return useMemo(() => parseRoute(path), [path]);
 }

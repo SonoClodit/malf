@@ -3,11 +3,16 @@
 Regole operative per questa repo (`SonoClodit/malf`, produzione `malfsite.vercel.app`).
 
 ## Scopo
-MALF è un'app per iPhone/iPad per due persone. Quattro schermate, ognuna su un URL proprio:
-- `/` **Palazzo** (home): il palazzo 3D di New York a tutto schermo (`100dvh`). Tre zone tappabili (Studio, Bistrot, Rooftop) con volo di camera.
-- `/album` **Studio**: album fotografici condivisi tra due dispositivi, con lettera e didascalie.
-- `/bistro` **Bistrot**: menù a baci. L'ordine arriva nell'app (`api/orders.js`) e compare in "Gli ordini" per entrambi, con stato nuovo → in preparazione → servito.
-- `/rooftop` **Rooftop** (Universe): solo contenuti dedicati a Universe, cioè contatore dei giorni insieme, frasi e dedica. Le stanze si raggiungono dal dock e dal Palazzo, non da qui.
+MALF è un'app per iPhone/iPad per due persone. Quattro stanze, ognuna su un URL proprio:
+- `/` **Palazzo**: il palazzo 3D di New York a tutto schermo. Tre zone tappabili con volo di camera. L'ingranaggio apre le Impostazioni (codice coppia, sincronizzazione, misure del dispositivo).
+- `/album` **Studio**: griglia di album condivisi. `/album/:id` apre l'album, `/album/:id/:foto` il visore a tutto schermo con didascalia. "Noi due" è un album in sola lettura incluso nell'app.
+- `/bistro` **Bistrot**: menù a baci con carrello. `/bistro/ordini`: ordini di entrambi, nuovo → in preparazione → servito.
+- `/rooftop` **Rooftop**: giorni insieme, prossime date, frase di oggi, lettere. Le stanze si raggiungono dal dock e dal Palazzo, non da qui.
+
+## Principio: è un'app, non un sito
+- Niente hero, slogan, logo ripetuto, footer o moduli sempre aperti dentro le schermate. Il nome della stanza sta nella barra in alto.
+- Il contenuto principale si vede subito. Creare, modificare e confermare avviene in un pannello (`Sheet`); i dettagli sono pagine con URL e ritorno indietro.
+- Ogni azione risponde subito e, se il salvataggio fallisce, lo dice e torna allo stato vero.
 
 ## Branch e deploy
 - Lavorare su `main`. Non creare branch.
@@ -19,7 +24,7 @@ MALF è un'app per iPhone/iPad per due persone. Quattro schermate, ognuna su un 
 - Riferimento: `brand/brand-reference.jpg` (tavola MALF IDENTITÀ VISIVA). Il logo è una ricostruzione geometrica a mano, non un tracciato del file originale.
 - Colori ufficiali: burgundy profondo `#3D1120` / `#2A0A14`, burgundy `#451425`, avorio caldo `#F9F4EA`, malva antico `#C5949E`.
 - Geometria unica in `scripts/brand_geometry.py` (genera `src/brand/geometry.json`). Gli SVG pubblici li genera `scripts/brand_export.py`; i PNG/ICO li genera `scripts/brand_render.cjs` (Chromium).
-- Componente `<MalfLogo variant="full|monogram|icon" tone="dark|light" />`: topbar = monogramma, splash = logo completo, Rooftop = logo completo.
+- Componente `<MalfLogo variant="full|monogram|icon" tone="dark|light" />`: topbar delle stanze = monogramma, splash = logo completo.
 - Asset: `public/icons/` (apple-touch, 192, 512, maskable, SVG), `public/favicon.svg`/`.ico`, `public/og-image.png`.
 - Per rigenerare: `python3 scripts/brand_geometry.py && python3 scripts/brand_export.py && node scripts/brand_render.cjs`.
 
@@ -31,15 +36,14 @@ MALF è un'app per iPhone/iPad per due persone. Quattro schermate, ognuna su un 
 ## Struttura
 ```
 src/
-  App.tsx               shell: topbar, stage, bottom (audio + dock), luce auto/giorno/notte
-  main.tsx              entrypoint + service worker
-  styles.css            design system (tutto il CSS)
-  lib/                  router (History API), api (client), storage, time, image
-  data/                 content.ts (testi, frasi, dedica), menu.ts (menù)
-  components/           Dock, Sheet (pannello dal basso), AudioPlayer, ErrorBoundary, CategoryBar (barra categorie fissa, sticky)
-  components/Stagger.tsx  ingresso a cascata con motion/react (staggerChildren); data-static esclude un figlio
-  screens/              Home (palazzo a tutto schermo), Album, Bistro, Rooftop
-  scene/Palazzo.tsx     scena 3D (react-three-fiber), cielo di giorno a gradiente
+  App.tsx               provider dei dati, schermata corrente, barra in basso
+  styles.css            tutto il CSS; token in :root
+  lib/                  router (History API), api (client), storage, time, image, viewport (misure)
+  state/                albums (coda di salvataggi), bistro (carrello e ordini), toast, poll
+  data/                 content.ts (frasi, lettere, album "Noi due"), menu.ts
+  components/           Page (barra in alto + scroll), Sheet, Dock, CartBar, AudioPlayer, CategoryBar, PhotoViewer, SettingsSheet, Splash, MalfLogo, ErrorBoundary
+  screens/              Home, Albums (libreria e album), Bistro (menù e ordini), Rooftop
+  scene/Palazzo.tsx     scena 3D (react-three-fiber), caricata a parte con lazy()
 api/album.js            GET/PUT album per stanza (con controllo di concorrenza 409)
 api/photo.js            GET/PUT/DELETE foto (Vercel Blob privato)
 api/orders.js           GET/POST/PATCH ordini per stanza (Vercel Blob privato)
@@ -54,17 +58,20 @@ scripts/                geometria e asset del logo (python + node)
 3. Nessun errore di pagina in console.
 
 ## Regole
-- **Routing:** navigare con `navigate()` da `lib/router.ts`. Nessun `href` verso route interne. `vercel.json` riscrive tutto su `index.html`, tranne `/api/*`.
+- **Routing:** navigare con `navigate()` e `goBack(fallback)` da `lib/router.ts`. Nessun `href` verso route interne. `vercel.json` riscrive tutto su `index.html`, tranne `/api/*`.
 - **Home senza siti personali:** non aggiungere sezioni o funzioni per link manuali.
 - **iOS, bordo inferiore:** la fascia sotto il viewport non è disegnabile: contenuto spinto lì viene tagliato (provato: la dock spariva). Non usare offset negativi sul fondo.
 - **iOS, bordo superiore:** iOS sfoca la zona della barra di stato fino a circa 85pt dal bordo. Logo e titolo stanno sotto: topbar con `padding-top: calc(env(safe-area-inset-top) + 24px)`. Non riportarli più in alto. `theme-color` = colore della topbar.
-- **Diagnostica:** cinque tocchi sulla data in topbar aprono le misure reali del dispositivo (`ViewportDebug`).
-- **Nebbia della scena:** `fog` abbinato al colore dell'orizzonte in entrambi i temi (12–30 unità): sfuma il bordo del piano senza schiarire il palazzo.
-- **Dati Album:** l'album salva solo URL `/api/photo?...`, mai base64. Il backend rifiuta tutto il resto. Le scritture inviano `x-expected-updated-at`; su 409 il client ricarica e avvisa.
+- **Diagnostica:** Palazzo → Impostazioni → Misure del dispositivo.
+- **Nebbia della scena:** `fog` abbinato al colore dell'orizzonte (12–30 unità): sfuma il bordo del piano senza schiarire il palazzo.
+- **Dati Album:** l'album salva solo URL `/api/photo?...`, mai base64. Ogni modifica è una funzione applicata alla lista: su 409 si riapplica alla versione più recente. I file delle foto si cancellano solo dopo che la lista è salvata.
+- **Stato:** album, carrello e ordini vivono nei provider sopra le schermate, legati al codice coppia. Non spostarli dentro le schermate: si perderebbero cambiando stanza.
+- **Overlay:** pannelli e visore si montano con `createPortal` su `body`, altrimenti finiscono sotto la dock.
 - **Palazzo 3D:** montato solo sulla home (`HomeScreen`), a tutto schermo. Le etichette sono DOM (`.palazzo-badge`) proiettate dalle ancore 3D (`BadgeProjector`). Il tap fa volare la camera verso la zona (~950 ms) poi naviga. Il cielo di giorno è un gradiente (`DaySky`) sui token: il `Sky` fisico con questo angolo di camera resta pallido.
-- **Stagger:** le schermate entrano con `<Stagger>` (motion/react). Sticky bar e overlay vanno marcati `data-static`, altrimenti restano dentro un wrapper e perdono lo sticky. Gli overlay (Sheet) stanno fuori dal wrapper. Nessun `<Html>` di drei (il suo smontaggio genera errori `removeChild`): le etichette sono DOM. Nessun download di HDR o CDN: l'ambiente è `Lightformer`. La scena è dentro `ErrorBoundary`.
+- **Movimento:** cambio stanza in dissolvenza, dettagli in scorrimento laterale (240 ms). Nessuna sfocatura o cascata d'ingresso.
+- **Scena:** nessun `<Html>` di drei (il suo smontaggio genera errori `removeChild`): le etichette sono DOM. Nessun download di HDR o CDN: l'ambiente è `Lightformer`. La scena è dentro `ErrorBoundary`.
 - **Luci:** massimo 5 `pointLight` nella scena. Preferire materiali emissive.
 - **Allocazioni nel loop:** nessun `new THREE.*` dentro `useFrame`. Usare costanti di modulo.
-- **Audio:** l'iframe YouTube vive nello shell e non si smonta mai. Nessun autoplay: si parte solo da un tap.
+- **Audio:** l'iframe YouTube vive nello shell e non si smonta mai; il pulsante segue lo stato riferito dal player. Nessun autoplay: si parte solo da un tap.
 - **Dati e privacy:** il codice coppia di default è nel bundle per scelta. Non rimuoverlo senza parlarne con l'utente. Gli ordini non passano più per email. Nessun segreto nel client: le chiavi sono variabili Vercel.
 - **Stile:** italiano in UI. Palette del brand (vedi sopra). Niente blu freddo, niente rosa fluo. Animazioni con `motion/react` e rispetto di `prefers-reduced-motion`.

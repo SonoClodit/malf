@@ -33,7 +33,7 @@ async function handler(request) {
       return new Response(file.stream, {
         headers: {
           'Content-Type': file.blob.contentType || 'image/jpeg',
-          'Cache-Control': 'private, max-age=3600',
+          'Cache-Control': 'private, max-age=31536000, immutable',
           'X-Content-Type-Options': 'nosniff',
         },
       });

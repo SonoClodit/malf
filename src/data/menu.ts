@@ -1,4 +1,4 @@
-export type Dish = { id: string; name: string; description?: string; price: number; freeLabel?: string; multiple?: boolean };
+export type Dish = { id: string; name: string; description?: string; price: number; multiple?: boolean };
 export type Section = { title: string; items: Dish[] };
 export const MENU: Section[] = [
  { title: 'Per iniziare', items: [
@@ -19,7 +19,9 @@ export const MENU: Section[] = [
   { id: 'frittata', name: 'Frittata Ricca Primavera', description: 'Morbida frittata con zucchine, provola filante e pomodorini.', price: 6 },
   { id: 'involtini', name: 'Involtini Filanti', description: 'Fettine di carne farcite con prosciutto cotto e formaggio fuso.', price: 8 }] },
  { title: 'Dolci', items: [ { id: 'tiramisu', name: 'Tiramisù', price: 5 }, { id: 'fragole', name: 'Fragole e Cioccolato', price: 4 }, { id: 'gelato', name: 'Gelato con Topping a scelta', price: 3 }] },
- { title: 'Bevande', items: [ { id: 'acqua', name: 'Acqua Naturale o Frizzante', price: 0, freeLabel: 'Gratis' }, { id: 'bibita', name: 'Bibita', price: 1 }, { id: 'vino', name: 'Calice di vino', price: 2 }] },
+ { title: 'Bevande', items: [ { id: 'acqua', name: 'Acqua Naturale o Frizzante', price: 0 }, { id: 'bibita', name: 'Bibita', price: 1 }, { id: 'vino', name: 'Calice di vino', price: 2 }] },
  { title: 'Menù Degustazione', items: [ { id: 'degustazione', name: '"Mi affido allo Chef"', description: 'Lascia scegliere tutto allo chef.', price: 20 }] },
- { title: 'Extra', items: [ { id: 'abbraccio', name: 'Abbraccio di 30 secondi', price: 1, multiple: true }, { id: 'mano', name: 'Mano nella mano durante il film', price: 2, multiple: true }, { id: 'massaggio', name: 'Massaggio di 15 minuti', price: 8, multiple: true }, { id: 'imboccata', name: 'Dolce condiviso con imboccata dello chef', price: 5, multiple: true }, { id: 'bonus', name: 'Bacio Bonus (utilizzabile una sola volta)', price: 0, freeLabel: 'Gratis' }] }
+ { title: 'Extra', items: [ { id: 'abbraccio', name: 'Abbraccio di 30 secondi', price: 1, multiple: true }, { id: 'mano', name: 'Mano nella mano durante il film', price: 2, multiple: true }, { id: 'massaggio', name: 'Massaggio di 15 minuti', price: 8, multiple: true }, { id: 'imboccata', name: 'Dolce condiviso con imboccata dello chef', price: 5, multiple: true }, { id: 'bonus', name: 'Bacio Bonus (utilizzabile una sola volta)', price: 0 }] }
 ];
+
+export const baci = (n: number) => (n === 0 ? 'Gratis' : `${n} ${n === 1 ? 'bacio' : 'baci'}`);

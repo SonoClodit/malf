@@ -1,5 +1,5 @@
 // Resizes and re-encodes a picked photo as JPEG before upload.
-export async function compressImage(file: File, maxSide = 1000, quality = 0.72): Promise<Blob> {
+export async function compressImage(file: File, maxSide = 1600, quality = 0.82): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   const ratio = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');

@@ -1,25 +1,37 @@
 import { motion } from 'motion/react';
 import { Building2, Camera, Stars, Utensils, type LucideIcon } from 'lucide-react';
-import type { Route } from '../lib/router';
+import { navigate, type Tab } from '../lib/router';
+import { useBistro } from '../state/bistro';
+import { scrollToTop } from './Page';
 
-const ITEMS: { to: Route; label: string; icon: LucideIcon }[] = [
+const ITEMS: { to: Tab; label: string; icon: LucideIcon }[] = [
   { to: '/', label: 'Palazzo', icon: Building2 },
   { to: '/album', label: 'Studio', icon: Camera },
   { to: '/bistro', label: 'Bistrot', icon: Utensils },
   { to: '/rooftop', label: 'Rooftop', icon: Stars },
 ];
 
-// Floating glass dock. The active pill is a shared layout element that springs between tabs.
-export function Dock({ active, onNavigate }: { active: Route; onNavigate: (to: Route) => void }) {
+// Tab bar. Tapping the current tab returns to its first screen, then to the top of it.
+export function Dock({ active }: { active: Tab }) {
+  const { openOrders } = useBistro();
   return (
     <nav className="dock" aria-label="Navigazione MALF">
       {ITEMS.map(({ to, label, icon: Icon }) => {
         const isActive = active === to;
+        const badge = to === '/bistro' ? openOrders.length : 0;
         return (
-          <button key={to} type="button" className={isActive ? 'dock-item active' : 'dock-item'} onClick={() => onNavigate(to)} aria-current={isActive ? 'page' : undefined}>
+          <button
+            key={to}
+            type="button"
+            className={isActive ? 'dock-item active' : 'dock-item'}
+            aria-current={isActive ? 'page' : undefined}
+            aria-label={badge ? `${label}, ${badge} ${badge === 1 ? 'ordine aperto' : 'ordini aperti'}` : label}
+            onClick={() => (window.location.pathname === to ? scrollToTop() : navigate(to))}
+          >
             <span className="dock-icon">
-              {isActive && <motion.span layoutId="dock-indicator" className="dock-indicator" transition={{ type: 'spring', stiffness: 320, damping: 32, mass: 0.8 }} />}
+              {isActive && <motion.span layoutId="dock-indicator" className="dock-indicator" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
               <Icon size={18} strokeWidth={1.8} />
+              {badge > 0 && <span className="badge">{badge}</span>}
             </span>
             <small>{label}</small>
           </button>

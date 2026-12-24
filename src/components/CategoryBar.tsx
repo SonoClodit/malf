@@ -24,7 +24,7 @@ export function CategoryBar({ titles, active, onSelect }: Props) {
   }, [active]);
 
   return (
-    <nav className="seg-bar" data-static aria-label="Categorie del menù">
+    <nav className="seg-bar" aria-label="Categorie del menù">
       <div className="seg-tabs" ref={tabsRef}>
         {titles.map((title) => {
           const isActive = active === title;

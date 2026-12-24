@@ -1,70 +1,71 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { Dock } from './components/Dock';
+import { motion, MotionConfig } from 'motion/react';
 import { AudioPlayer } from './components/AudioPlayer';
-import { MalfLogo } from './components/MalfLogo';
+import { CartBar } from './components/CartBar';
+import { Dock } from './components/Dock';
+import { SettingsSheet } from './components/SettingsSheet';
 import { Splash } from './components/Splash';
-import { ViewportDebug } from './components/ViewportDebug';
-import { useRoute, type Route } from './lib/router';
+import { tabOf, useRoute, type Route } from './lib/router';
+import { readRoom, STORAGE, writeStorage } from './lib/storage';
+import { AlbumScreen, AlbumsScreen } from './screens/Albums';
+import { BistroScreen, OrdersScreen } from './screens/Bistro';
 import { HomeScreen } from './screens/Home';
 import { RooftopScreen } from './screens/Rooftop';
-import { AlbumScreen } from './screens/Album';
-import { BistroScreen } from './screens/Bistro';
+import { AlbumsProvider } from './state/albums';
+import { BistroProvider, useBistro } from './state/bistro';
+import { ToastProvider } from './state/toast';
 
-const TITLES: Record<Route, string> = { '/': 'MALF CITY', '/album': 'Lo Studio', '/bistro': 'Il Bistrot', '/rooftop': 'Il Rooftop' };
-
-// The app is always in night mode: the palette and the palazzo are night-only.
+// Data belongs to a couple code: changing it remounts the providers and starts clean.
 export function App() {
-  const [route, navigate] = useRoute();
-  const [now, setNow] = useState(() => new Date());
-  const [debug, setDebug] = useState(false);
-  const taps = useRef<number[]>([]);
-  const onDateTap = () => {
-    const t = Date.now();
-    taps.current = [...taps.current.filter((x) => t - x < 3000), t];
-    if (taps.current.length >= 5) { taps.current = []; setDebug(true); }
-  };
+  const [room, setRoom] = useState(readRoom);
+  return (
+    <MotionConfig reducedMotion="user">
+      <ToastProvider>
+        <AlbumsProvider key={`albums-${room}`} room={room}>
+          <BistroProvider key={`bistro-${room}`} room={room}>
+            <Shell room={room} onRoom={(next) => { writeStorage(STORAGE.roomKey, next); setRoom(next); }} />
+          </BistroProvider>
+        </AlbumsProvider>
+      </ToastProvider>
+    </MotionConfig>
+  );
+}
 
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 60_000);
-    return () => window.clearInterval(id);
-  }, []);
+const screenKey = (route: Route) => (route.name === 'album' ? `album:${route.albumId}` : route.name);
+const isDetail = (route: Route) => route.name === 'album' || route.name === 'orders';
 
-  const dateLabel = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
+function Shell({ room, onRoom }: { room: string; onRoom: (room: string) => void }) {
+  const route = useRoute();
+  const { count } = useBistro();
+  const [settings, setSettings] = useState(false);
+  const key = screenKey(route);
+  const hasCart = route.name === 'bistro' && count > 0;
+
+  // Inside a room, details slide in from the right and out to the right; changing room only fades.
+  const previous = useRef(route);
+  const sameTab = tabOf(previous.current) === tabOf(route);
+  const from = !sameTab || isDetail(previous.current) === isDetail(route) ? 0 : isDetail(route) ? 36 : -36;
+  useEffect(() => { previous.current = route; }, [route]);
 
   return (
-    <div className={`app ${route === '/' ? 'route-home' : ''} ${route === '/rooftop' ? 'route-rooftop' : ''}`}>
-      <div className="ambient" aria-hidden="true" />
+    <div className={`app ${route.name === 'home' ? 'is-home' : ''} ${hasCart ? 'has-cart' : ''}`}>
       <Splash />
-      {debug && <ViewportDebug onClose={() => setDebug(false)} />}
-      <header className="topbar">
-        <MalfLogo variant="monogram" className="brand-mark" title="MALF" />
-        <div className="topbar-title"><b>{TITLES[route]}</b><small onClick={onDateTap}>{dateLabel}</small></div>
-        <span className="brand-spacer" aria-hidden="true" />
-      </header>
-
       <main className="stage">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={route}
-            className="stage-view"
-            initial={{ opacity: 0, filter: 'blur(10px)', scale: 0.985 }}
-            animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
-            exit={{ opacity: 0, filter: 'blur(10px)', scale: 1.015 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          >
-            {route === '/' && <HomeScreen onNavigate={navigate} />}
-            {route === '/album' && <div className="screen"><AlbumScreen /></div>}
-            {route === '/bistro' && <div className="screen"><BistroScreen /></div>}
-            {route === '/rooftop' && <div className="screen"><RooftopScreen /></div>}
-          </motion.div>
-        </AnimatePresence>
+        <motion.div key={key} className="screen" initial={{ opacity: 0, x: from }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}>
+          {route.name === 'home' && <HomeScreen onSettings={() => setSettings(true)} />}
+          {route.name === 'albums' && <AlbumsScreen />}
+          {route.name === 'album' && <AlbumScreen albumId={route.albumId} photoId={route.photoId} />}
+          {route.name === 'bistro' && <BistroScreen />}
+          {route.name === 'orders' && <OrdersScreen />}
+          {route.name === 'rooftop' && <RooftopScreen />}
+        </motion.div>
       </main>
-
       <footer className="bottom">
+        {hasCart && <CartBar />}
         <AudioPlayer />
-        <Dock active={route} onNavigate={navigate} />
+        <Dock active={tabOf(route)} />
       </footer>
+      <SettingsSheet open={settings} onClose={() => setSettings(false)} room={room} onRoom={onRoom} />
     </div>
   );
 }

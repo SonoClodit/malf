@@ -1,49 +1,53 @@
-import { useState } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
 import { Music2, Pause, Play } from 'lucide-react';
 import { song } from '../data/content';
 
-// The YouTube iframe lives in the app shell, so it survives route changes.
-// Playback starts only from a user tap (iOS blocks audio that is not unlocked by a gesture).
-// Compact by default, like a Dynamic Island; a tap on the body expands it.
+const YOUTUBE = 'https://www.youtube.com';
+const PLAYING = 1;
+const BUFFERING = 3;
+
+// The YouTube iframe lives in the app shell, so the song survives route changes. It starts only from a tap.
+// The button follows the state the player reports, so it stays right when iOS pauses the song on its own.
 export function AudioPlayer() {
+  const frame = useRef<HTMLIFrameElement>(null);
   const [playing, setPlaying] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const post = (message: object) => frame.current?.contentWindow?.postMessage(JSON.stringify(message), YOUTUBE);
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== YOUTUBE || event.source !== frame.current?.contentWindow) return;
+      try {
+        const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+        const state = data?.event === 'onStateChange' ? data.info : data?.info?.playerState;
+        if (typeof state === 'number') setPlaying(state === PLAYING || state === BUFFERING);
+      } catch { /* not a player message */ }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
 
   const toggle = () => {
-    const frame = document.getElementById('malf-audio') as HTMLIFrameElement | null;
-    const func = playing ? 'pauseVideo' : 'playVideo';
-    frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: '' }), '*');
+    post({ event: 'command', func: playing ? 'pauseVideo' : 'playVideo', args: '' });
     setPlaying(!playing);
   };
 
   return (
     <>
       <iframe
-        id="malf-audio"
+        ref={frame}
         title={song.title}
         className="audio-frame"
-        src={`https://www.youtube.com/embed/${song.videoId}?enablejsapi=1&autoplay=0&playsinline=1&controls=0&loop=1&playlist=${song.videoId}`}
+        tabIndex={-1}
+        src={`${YOUTUBE}/embed/${song.videoId}?enablejsapi=1&autoplay=0&playsinline=1&controls=0&loop=1&playlist=${song.videoId}&origin=${encodeURIComponent(window.location.origin)}`}
         allow="autoplay; encrypted-media; picture-in-picture"
         referrerPolicy="strict-origin-when-cross-origin"
+        onLoad={() => post({ event: 'listening', id: 'malf-audio' })}
       />
-      <motion.div className="audio-island" layout transition={{ type: 'spring', stiffness: 320, damping: 32, mass: 0.8 }}>
-        <div className="audio-compact">
-          <button type="button" className="audio-art-button" aria-expanded={expanded} aria-label={expanded ? 'Riduci il player' : 'Mostra il player'} onClick={() => setExpanded(!expanded)}>
-            <span className="audio-art"><Music2 size={15} /></span>
-          </button>
-          <span className="audio-copy"><b>{song.title}</b><small>{playing ? 'In riproduzione' : 'Avvio manuale'}</small></span>
-          <button type="button" className="audio-play" aria-label={playing ? 'Metti in pausa' : 'Riproduci'} onClick={toggle}>
-            {playing ? <Pause size={16} /> : <Play size={16} />}
-          </button>
-        </div>
-        {expanded && (
-          <motion.div className="audio-expanded" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <span>La nostra canzone, sempre con noi mentre cambi stanza.</span>
-            <button type="button" onClick={() => setExpanded(false)}>Chiudi</button>
-          </motion.div>
-        )}
-      </motion.div>
+      <button type="button" className="audio" aria-label={playing ? `Metti in pausa ${song.title}` : `Riproduci ${song.title}`} onClick={toggle}>
+        <span className="audio-art"><Music2 size={15} /></span>
+        <span className="audio-copy"><b>{song.title}</b><small>{playing ? 'In riproduzione' : 'Tocca per ascoltare'}</small></span>
+        <span className="audio-play">{playing ? <Pause size={16} /> : <Play size={16} />}</span>
+      </button>
     </>
   );
 }

@@ -6,9 +6,9 @@ description: Use for UI changes in MALF that must feel native on iPhone/iPad Saf
 # native-ios-pwa-craft
 
 ## Stato (verificato)
-- `App.tsx`: griglia `topbar / stage / bottom`, altezza `100dvh`, nessuno scroll sul body. Lo scroll avviene in `.screen` (una per schermata).
-- Dock e player sono nel flusso (non `position: fixed`): la tastiera iOS non li sposta.
-- Transizioni tra rotte con `AnimatePresence` keyed su `route`. Pannelli dal basso: `components/Sheet.tsx` (drag per chiudere, Esc, backdrop).
+- `App.tsx`: `.app` fissa a tutto schermo, nessuno scroll sul body. Lo scroll avviene in `.page` (`components/Page.tsx`), che ricorda la posizione.
+- Dock, player e barra ordine stanno in `.bottom`, sopra il contenuto.
+- Pannelli (`components/Sheet.tsx`) e visore foto si montano su `body`; il pannello si alza con la tastiera.
 - `index.html` ha `viewport-fit=cover` e le meta Apple.
 
 ## Regole

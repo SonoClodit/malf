@@ -23,15 +23,13 @@ const PALETTE = {
 
 // Anchors are in building-local space (the group is offset by BASE_Y).
 const BASE_Y = -0.55;
-// Badge anchors: shopfronts sit on the sidewalk just under the windows (clear of signs and candlelight),
-// the rooftop anchor sits on the terrace deck, just over the parapet.
+// Badge anchors, each centred on its point: the shopfronts on the sidewalk just under the windows, the
+// rooftop on the front of the cornice, so no badge covers a sign, a window or the terrace.
 const ANCHOR: Record<Zone, THREE.Vector3> = {
   album: new THREE.Vector3(-1.05, -0.27, 1.9),
   bistro: new THREE.Vector3(1.05, -0.27, 1.9),
-  universe: new THREE.Vector3(0, 3.25, 0),
+  universe: new THREE.Vector3(0, 2.95, 1.38),
 };
-// Badge placement relative to its anchor: ground badges are centred on the point, rooftop badge sits above it.
-const BADGE_LIFT: Record<Zone, string> = { album: '-50%', bistro: '-50%', universe: '-115%' };
 export const ANCHOR_WORLD: Record<Zone, THREE.Vector3> = Object.fromEntries(
   (Object.keys(ANCHOR) as Zone[]).map((z) => [z, ANCHOR[z].clone().add(new THREE.Vector3(0, BASE_Y, 0))]),
 ) as Record<Zone, THREE.Vector3>;
@@ -40,7 +38,7 @@ export const ANCHOR_WORLD: Record<Zone, THREE.Vector3> = Object.fromEntries(
 const ZONE_POSE: Record<Zone, { pos: THREE.Vector3; look: THREE.Vector3 }> = {
   album: { pos: new THREE.Vector3(-1.05, 0.2, 3.7), look: ANCHOR_WORLD.album.clone().setY(0.45) },
   bistro: { pos: new THREE.Vector3(1.05, 0.2, 3.7), look: ANCHOR_WORLD.bistro.clone().setY(0.45) },
-  universe: { pos: new THREE.Vector3(0, 3.7, 5.2), look: ANCHOR_WORLD.universe.clone() },
+  universe: { pos: new THREE.Vector3(0, 3.7, 5.2), look: new THREE.Vector3(0, 2.7, 0) },
 };
 const HOME_POSE = { pos: new THREE.Vector3(7.2, 5.2, 10.4), look: new THREE.Vector3(0, 0.6, 0) };
 
@@ -209,16 +207,17 @@ function Building({ onZone }: { onZone: (z: Zone) => void }) {
         <mesh position={[0, 0.79, 0.14]}><planeGeometry args={[1.3, 0.32]} /><meshStandardMaterial map={albumSign} emissiveMap={albumSign} emissive="#FFFFFF" emissiveIntensity={1.2} /></mesh>
       </Zone3D>
 
-      {/* Bistrot shopfront: table, candles and sign */}
+      {/* Bistrot shopfront: an open niche (1.2 x 0.94, z from -0.12 to 0.12) with the table standing inside it */}
       <Zone3D zone="bistro" position={[1.05, 0.48, 1.25]} onZone={onZone}>
-        <mesh castShadow material={wall}><boxGeometry args={[1.5, 1.32, 0.18]} /></mesh>
-        <mesh position={[0, -0.02, 0.1]} material={iron}><boxGeometry args={[1.2, 0.94, 0.05]} /></mesh>
-        {/* table kept inside the shopfront depth: nothing pokes out of the facade */}
-        <mesh position={[0, -0.35, -0.02]} castShadow><cylinderGeometry args={[0.16, 0.16, 0.035, 24]} /><meshStandardMaterial color="#8E5F48" roughness={0.5} /></mesh>
-        <mesh position={[0, -0.61, -0.02]}><cylinderGeometry args={[0.03, 0.04, 0.48, 10]} /><meshStandardMaterial color="#4E3129" /></mesh>
-        {[-0.23, 0.23].map((x) => (
-          <mesh key={x} position={[x, -0.14, 0.22]} material={candle}><cylinderGeometry args={[0.03, 0.03, 0.2, 8]} /></mesh>
-        ))}
+        <mesh position={[0, 0.555, 0]} castShadow material={wall}><boxGeometry args={[1.5, 0.21, 0.18]} /></mesh>
+        <mesh position={[0, -0.575, 0]} castShadow material={wall}><boxGeometry args={[1.5, 0.17, 0.18]} /></mesh>
+        {[-0.675, 0.675].map((x) => <mesh key={x} position={[x, -0.02, 0]} castShadow material={wall}><boxGeometry args={[0.15, 0.94, 0.18]} /></mesh>)}
+        {[-0.585, 0.585].map((x) => <mesh key={x} position={[x, -0.02, 0.1]} material={iron}><boxGeometry args={[0.03, 0.94, 0.05]} /></mesh>)}
+        {[-0.475, 0.435].map((y) => <mesh key={y} position={[0, y, 0.1]} material={iron}><boxGeometry args={[1.2, 0.03, 0.05]} /></mesh>)}
+        <mesh position={[0, -0.02, -0.11]}><planeGeometry args={[1.2, 0.94]} /><meshStandardMaterial color="#6B2A2A" emissive={PALETTE.candle} emissiveIntensity={0.16} roughness={0.9} /></mesh>
+        <mesh position={[0, -0.2, 0]} scale={[1, 1, 0.26]}><cylinderGeometry args={[0.32, 0.32, 0.03, 32]} /><meshStandardMaterial color="#B98A6E" roughness={0.5} /></mesh>
+        <mesh position={[0, -0.34, 0]} material={iron}><cylinderGeometry args={[0.02, 0.03, 0.27, 10]} /></mesh>
+        {[-0.12, 0.12].map((x) => <mesh key={x} position={[x, -0.105, 0]} material={candle}><cylinderGeometry args={[0.018, 0.018, 0.16, 8]} /></mesh>)}
         <mesh position={[0, 0.79, 0.14]}><planeGeometry args={[1.3, 0.32]} /><meshStandardMaterial map={bistroSign} emissiveMap={bistroSign} emissive="#FFFFFF" emissiveIntensity={1.2} /></mesh>
       </Zone3D>
 
@@ -321,7 +320,7 @@ function BadgeProjector({ refs }: { refs: Record<Zone, HTMLElement | null> }) {
       const max = Math.max(min, size.width - half - SCREEN_MARGIN);
       const x = Math.min(Math.max(raw, min), max);
       const y = (-tmpV.y * 0.5 + 0.5) * size.height;
-      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, ${BADGE_LIFT[zone]})`;
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
       el.style.opacity = tmpV.z > 1 ? '0' : '1';
     });
   });

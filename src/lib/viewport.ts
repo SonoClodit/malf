@@ -1,6 +1,5 @@
-// Device metrics for the hidden diagnostic. On iOS the area below the layout viewport is not
-// drawable by the page (content pushed there is clipped), so the measured difference is only
-// reported, never used to move the layout. It stays available as --viewport-gap for inspection.
+// Device metrics shown in Settings, so a layout issue on a real iPhone can be fixed from numbers.
+// The area below the layout viewport on iOS is not drawable by the page: it is reported, never used.
 
 type Navigator = globalThis.Navigator & { standalone?: boolean };
 
@@ -51,14 +50,4 @@ export function measureViewport(): ViewportMetrics {
     safeBottom: safe.bottom,
     dpr: window.devicePixelRatio,
   };
-}
-
-export function installViewportFix() {
-  const apply = () => {
-    document.documentElement.style.setProperty('--viewport-gap', `${measureViewport().gap}px`);
-  };
-  apply();
-  window.addEventListener('resize', apply);
-  window.visualViewport?.addEventListener('resize', apply);
-  window.addEventListener('orientationchange', () => window.setTimeout(apply, 300));
 }
