@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer, OrbitControls, Stars } from '@react-three/drei';
 import * as THREE from 'three';
+import { Christmas, GIFT } from './Christmas';
 
-export type Zone = 'album' | 'bistro' | 'universe';
+export type Zone = 'album' | 'bistro' | 'universe' | 'gift';
 
 // Night-only palette from the MALF identity: burgundy depth, dusty rose, warm ivory, candlelight.
 const PALETTE = {
@@ -29,6 +30,7 @@ const ANCHOR: Record<Zone, THREE.Vector3> = {
   album: new THREE.Vector3(-1.05, -0.27, 1.9),
   bistro: new THREE.Vector3(1.05, -0.27, 1.9),
   universe: new THREE.Vector3(0, 2.95, 1.38),
+  gift: GIFT.clone().setY(GIFT.y + 0.88),
 };
 export const ANCHOR_WORLD: Record<Zone, THREE.Vector3> = Object.fromEntries(
   (Object.keys(ANCHOR) as Zone[]).map((z) => [z, ANCHOR[z].clone().add(new THREE.Vector3(0, BASE_Y, 0))]),
@@ -39,6 +41,7 @@ const ZONE_POSE: Record<Zone, { pos: THREE.Vector3; look: THREE.Vector3 }> = {
   album: { pos: new THREE.Vector3(-1.05, 0.2, 3.7), look: ANCHOR_WORLD.album.clone().setY(0.45) },
   bistro: { pos: new THREE.Vector3(1.05, 0.2, 3.7), look: ANCHOR_WORLD.bistro.clone().setY(0.45) },
   universe: { pos: new THREE.Vector3(0, 3.7, 5.2), look: new THREE.Vector3(0, 2.7, 0) },
+  gift: { pos: new THREE.Vector3(1.5, 3.75, 2.7), look: new THREE.Vector3(0.62, 3.05, 0.3) },
 };
 const HOME_POSE = { pos: new THREE.Vector3(7.2, 5.2, 10.4), look: new THREE.Vector3(0, 0.6, 0) };
 
@@ -123,7 +126,7 @@ function Zone3D({ zone, position, onZone, children }: { zone: Zone; position: [n
 
 // Pavement: a lit, shadow-receiving disc. Its alpha is a grey radial map, so it fades to nothing at the
 // rim and no edge can show on the horizon. The colour is lifted from the sky so the sidewalk reads.
-function Pavement() {
+function Pavement({ snow }: { snow: boolean }) {
   const alpha = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 256;
@@ -142,12 +145,12 @@ function Pavement() {
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.92, 0]} receiveShadow>
       <planeGeometry args={[60, 60]} />
-      <meshStandardMaterial color="#4A2632" roughness={1} alphaMap={alpha} transparent depthWrite={false} />
+      <meshStandardMaterial color={snow ? '#8D6C76' : '#4A2632'} roughness={1} alphaMap={alpha} transparent depthWrite={false} />
     </mesh>
   );
 }
 
-function Building({ onZone }: { onZone: (z: Zone) => void }) {
+function Building({ onZone, christmas, opening }: { onZone: (z: Zone) => void; christmas: boolean; opening: boolean }) {
   const glass = useMemo(() => new THREE.MeshStandardMaterial({ color: PALETTE.glass, roughness: 0.08, metalness: 0.55, emissive: PALETTE.candle, emissiveIntensity: 1.9 }), []);
   const wall = useMemo(() => new THREE.MeshStandardMaterial({ color: PALETTE.wall, roughness: 0.86 }), []);
   const stone = useMemo(() => new THREE.MeshStandardMaterial({ color: PALETTE.stone, roughness: 0.9 }), []);
@@ -250,6 +253,8 @@ function Building({ onZone }: { onZone: (z: Zone) => void }) {
         ))}
       </Zone3D>
 
+      {christmas && <Christmas opening={opening} onOpen={() => onZone('gift')} />}
+
       {/* street lamps */}
       {[-2.2, 2.2].map((x) => (
         <group key={x} position={[x, -0.35, 1.9]}>
@@ -341,7 +346,7 @@ function Lighting() {
 }
 
 // Mounted only on the home. Night only: no day code path.
-export function PalazzoScene({ flyTo, onZone, badgeRefs }: { flyTo: Zone | null; onZone: (z: Zone) => void; badgeRefs: Record<Zone, HTMLElement | null> }) {
+export function PalazzoScene({ flyTo, onZone, badgeRefs, christmas }: { flyTo: Zone | null; christmas: boolean; onZone: (z: Zone) => void; badgeRefs: Record<Zone, HTMLElement | null> }) {
   return (
     <div className="palazzo-canvas">
       <Canvas
@@ -355,8 +360,8 @@ export function PalazzoScene({ flyTo, onZone, badgeRefs }: { flyTo: Zone | null;
         <fog attach="fog" args={[PALETTE.horizon, 12, 30]} />
         <Stars radius={80} depth={40} count={900} factor={3} fade speed={0.3} />
         <Lighting />
-        <Building onZone={onZone} />
-        <Pavement />
+        <Building onZone={onZone} christmas={christmas} opening={flyTo === 'gift'} />
+        <Pavement snow={christmas} />
         <ContactShadows position={[0, -0.9, 0]} opacity={0.35} scale={14} blur={2.6} far={5} color="#000000" />
         <Environment frames={1} resolution={256}>
           <color attach="background" args={[PALETTE.horizon]} />

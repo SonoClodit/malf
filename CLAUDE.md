@@ -9,6 +9,8 @@ MALF è un'app per iPhone/iPad per due persone. Quattro stanze, ognuna su un URL
 - `/bistro` **Bistrot**: menù a baci con carrello. `/bistro/ordini`: ordini di entrambi, nuovo → in preparazione → servito.
 - `/rooftop` **Rooftop**: giorni insieme, prossime date, frase di oggi, lettere. Le stanze si raggiungono dal dock e dal Palazzo, non da qui.
 
+- **Natale 2026:** sorpresa nascosta finché non parte da `/regia` (pagina senza link: anteprima, lettera, avvio). `api/natale.js` salva avvio e lettera per codice coppia. Attiva: decorazioni sul palazzo (`scene/Christmas.tsx`, fino al 6 gennaio), regalo a capitoli su `/natale`, riga sul Rooftop. I buoni riscattati sono ordini a 0 baci.
+
 ## Principio: è un'app, non un sito
 - Niente hero, slogan, logo ripetuto, footer o moduli sempre aperti dentro le schermate. Il nome della stanza sta nella barra in alto.
 - Il contenuto principale si vede subito. Creare, modificare e confermare avviene in un pannello (`Sheet`); i dettagli sono pagine con URL e ritorno indietro.
@@ -46,6 +48,7 @@ src/
   scene/Palazzo.tsx     scena 3D (react-three-fiber), caricata a parte con lazy()
 api/album.js            GET/PUT album per stanza (con controllo di concorrenza 409)
 api/photo.js            GET/PUT/DELETE foto (Vercel Blob privato)
+api/natale.js           GET/PATCH sorpresa di Natale (Vercel Blob privato)
 api/orders.js           GET/POST/PATCH ordini per stanza (Vercel Blob privato)
 public/                 manifest, icone (icons/), favicon, og-image, sw.js, media/ (foto)
 brand/                  riferimento visivo del brand
@@ -70,7 +73,7 @@ scripts/                geometria e asset del logo (python + node)
 - **Palazzo 3D:** montato solo sulla home (`HomeScreen`), a tutto schermo. Le etichette sono DOM (`.palazzo-badge`) proiettate dalle ancore 3D (`BadgeProjector`). Il tap fa volare la camera verso la zona (~950 ms) poi naviga. Il cielo di giorno è un gradiente (`DaySky`) sui token: il `Sky` fisico con questo angolo di camera resta pallido.
 - **Movimento:** cambio stanza in dissolvenza, dettagli in scorrimento laterale (240 ms). Nessuna sfocatura o cascata d'ingresso.
 - **Scena:** nessun `<Html>` di drei (il suo smontaggio genera errori `removeChild`): le etichette sono DOM. Nessun download di HDR o CDN: l'ambiente è `Lightformer`. La scena è dentro `ErrorBoundary`.
-- **Luci:** massimo 5 `pointLight` nella scena. Preferire materiali emissive.
+- **Luci:** massimo 5 `pointLight` (con Natale sono 4) nella scena. Preferire materiali emissive.
 - **Allocazioni nel loop:** nessun `new THREE.*` dentro `useFrame`. Usare costanti di modulo.
 - **Audio:** l'iframe YouTube vive nello shell e non si smonta mai; il pulsante segue lo stato riferito dal player. Nessun autoplay: si parte solo da un tap.
 - **Dati e privacy:** il codice coppia di default è nel bundle per scelta. Non rimuoverlo senza parlarne con l'utente. Gli ordini non passano più per email. Nessun segreto nel client: le chiavi sono variabili Vercel.

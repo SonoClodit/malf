@@ -6,7 +6,9 @@ export type Route =
   | { name: 'album'; albumId: string; photoId?: string }
   | { name: 'bistro' }
   | { name: 'orders' }
-  | { name: 'rooftop' };
+  | { name: 'rooftop' }
+  | { name: 'christmas'; step?: string }
+  | { name: 'control' };
 
 export type Tab = '/' | '/album' | '/bistro' | '/rooftop';
 
@@ -17,6 +19,8 @@ export function parseRoute(path: string): Route {
   if (parts[0] === 'album') return parts[1] ? { name: 'album', albumId: parts[1], photoId: parts[2] } : { name: 'albums' };
   if (parts[0] === 'bistro') return { name: parts[1] === 'ordini' ? 'orders' : 'bistro' };
   if (parts[0] === 'rooftop') return { name: 'rooftop' };
+  if (parts[0] === 'natale') return { name: 'christmas', step: parts[1] };
+  if (parts[0] === 'regia') return { name: 'control' };
   return { name: 'home' };
 }
 

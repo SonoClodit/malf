@@ -3,6 +3,10 @@ import { ChevronRight, RefreshCw } from 'lucide-react';
 import { Page } from '../components/Page';
 import { Sheet } from '../components/Sheet';
 import { LETTERS, QUOTES, TOGETHER_SINCE_LABEL } from '../data/content';
+import { VOUCHERS, voucherLine } from '../data/christmas';
+import { navigate } from '../lib/router';
+import { useBistro } from '../state/bistro';
+import { useChristmas } from '../state/christmas';
 import { dayIndex, formatDate, nextMilestones, togetherStats } from '../lib/time';
 
 const inDays = (n: number) => (n === 0 ? 'Oggi' : n === 1 ? 'Domani' : `Tra ${n} giorni`);
@@ -22,6 +26,9 @@ export function RooftopScreen() {
     return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', refresh); };
   }, []);
 
+  const { active } = useChristmas();
+  const { orders } = useBistro();
+  const left = VOUCHERS.filter((voucher) => !orders.some((order) => order.lines.some((line) => line.name === voucherLine(voucher.title)))).length;
   const { days, span } = togetherStats(now);
   const quote = QUOTES[(dayIndex(now, QUOTES.length) + skip) % QUOTES.length];
 
@@ -32,6 +39,16 @@ export function RooftopScreen() {
         <b>giorni insieme</b>
         <p>{span}, dal {TOGETHER_SINCE_LABEL}</p>
       </section>
+
+      {active && (
+        <section>
+          <h2>Natale 2026</h2>
+          <ul className="rows">
+            <li><button type="button" className="row" onClick={() => navigate('/natale')}><span className="row-main"><b>Il tuo regalo</b><span>Riaprilo dall’inizio</span></span><ChevronRight size={18} /></button></li>
+            <li><button type="button" className="row" onClick={() => navigate('/natale/buoni')}><span className="row-main"><b>Promesse da riscattare</b><span>{left ? `${left} ancora da usare` : 'Tutte riscattate'}</span></span><ChevronRight size={18} /></button></li>
+          </ul>
+        </section>
+      )}
 
       <section>
         <h2>Prossime date</h2>

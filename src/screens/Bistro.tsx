@@ -3,6 +3,7 @@ import { Check, ChevronRight, Minus, Plus, ReceiptText } from 'lucide-react';
 import { CategoryBar } from '../components/CategoryBar';
 import { Page } from '../components/Page';
 import { Sheet } from '../components/Sheet';
+import { voucherLine } from '../data/christmas';
 import { baci, MENU } from '../data/menu';
 import type { Order, OrderStatus } from '../lib/api';
 import { navigate } from '../lib/router';
@@ -180,7 +181,7 @@ function ServedOrder({ order }: { order: Order }) {
         <span>{order.lines.map((line) => (line.qty > 1 ? `${line.qty}\u00a0×\u00a0${line.name}` : line.name)).join(', ')}</span>
         <small>{baci(order.total)}</small>
       </span>
-      <button type="button" className="button small" onClick={again}>Riordina</button>
+      {!order.lines.some((line) => line.name.startsWith(voucherLine(''))) && <button type="button" className="button small" onClick={again}>Riordina</button>}
     </li>
   );
 }

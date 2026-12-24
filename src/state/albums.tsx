@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, deletePhotoUrl, fetchAlbums, fetchUpdatedAt, keepStoredPhotos, saveAlbums, uploadPhoto, type Album, type AlbumsPayload, type Photo } from '../lib/api';
 import { compressImage } from '../lib/image';
+import { holdUpdate, releaseUpdate } from '../lib/update';
 import { readJson, STORAGE, writeStorage } from '../lib/storage';
 import { usePolling } from './poll';
 import { useToast } from './toast';
@@ -88,11 +89,13 @@ export function AlbumsProvider({ room, children }: { room: string; children: Rea
   const apply = useCallback((change: Change): Promise<boolean> => {
     show(change(shown.current));
     pending.current += 1;
+    holdUpdate();
     const result = queue.current.then(() => save(change)).then(() => { setStatus('ready'); return true; }, () => {
       toast('Modifica non salvata. Controlla la connessione e riprova.', { tone: 'error' });
       return false;
     }).then((ok) => {
       pending.current -= 1;
+      releaseUpdate();
       if (!pending.current) show(saved.current.albums);
       return ok;
     });
@@ -135,6 +138,7 @@ export function AlbumsProvider({ room, children }: { room: string; children: Rea
     addPhotos: async (albumId, files) => {
       const added: Photo[] = [];
       let failed = 0;
+      holdUpdate();
       setUpload({ albumId, done: 0, total: files.length });
       for (const file of files) {
         try {
@@ -151,6 +155,7 @@ export function AlbumsProvider({ room, children }: { room: string; children: Rea
         toast(failed === 1 ? 'Una foto non è stata caricata. Riprova.' : `${failed} foto non sono state caricate. Riprova.`, { tone: 'error' });
       }
       setUpload(null);
+      releaseUpdate();
     },
   }), [albums, status, upload, apply, room, toast]);
 

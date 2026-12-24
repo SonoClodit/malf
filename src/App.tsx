@@ -5,15 +5,19 @@ import { CartBar } from './components/CartBar';
 import { Dock } from './components/Dock';
 import { SettingsSheet } from './components/SettingsSheet';
 import { Splash } from './components/Splash';
-import { tabOf, useRoute, type Route } from './lib/router';
+import { navigate, tabOf, useRoute, type Route } from './lib/router';
 import { readRoom, STORAGE, writeStorage } from './lib/storage';
 import { AlbumScreen, AlbumsScreen } from './screens/Albums';
 import { BistroScreen, OrdersScreen } from './screens/Bistro';
+import { ChristmasScreen } from './screens/Christmas';
+import { ControlScreen } from './screens/Control';
 import { HomeScreen } from './screens/Home';
 import { RooftopScreen } from './screens/Rooftop';
 import { AlbumsProvider } from './state/albums';
 import { BistroProvider, useBistro } from './state/bistro';
-import { ToastProvider } from './state/toast';
+import { ChristmasProvider, useChristmas } from './state/christmas';
+import { SongProvider } from './state/song';
+import { ToastProvider, useToast } from './state/toast';
 
 // Data belongs to a couple code: changing it remounts the providers and starts clean.
 export function App() {
@@ -21,11 +25,15 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <ToastProvider>
+        <SongProvider>
         <AlbumsProvider key={`albums-${room}`} room={room}>
           <BistroProvider key={`bistro-${room}`} room={room}>
+            <ChristmasProvider key={`natale-${room}`} room={room}>
             <Shell room={room} onRoom={(next) => { writeStorage(STORAGE.roomKey, next); setRoom(next); }} />
+            </ChristmasProvider>
           </BistroProvider>
         </AlbumsProvider>
+        </SongProvider>
       </ToastProvider>
     </MotionConfig>
   );
@@ -38,7 +46,20 @@ function Shell({ room, onRoom }: { room: string; onRoom: (room: string) => void 
   const route = useRoute();
   const { count } = useBistro();
   const [settings, setSettings] = useState(false);
+  const christmas = useChristmas();
+  const toast = useToast();
   const key = screenKey(route);
+
+  // Before the start, the gift does not exist, not even by its address.
+  const hidden = route.name === 'christmas' && !christmas.active;
+  useEffect(() => { if (hidden) navigate('/', { replace: true }); }, [hidden]);
+  // Started while the app is open on another room: call Mary to the palazzo.
+  const wasStarted = useRef(christmas.started);
+  useEffect(() => {
+    if (christmas.started && !wasStarted.current && route.name !== 'control' && route.name !== 'home') toast('Nevica sul palazzo. Vieni a vedere.', { onTap: () => navigate('/') });
+    wasStarted.current = christmas.started;
+  }, [christmas.started, route.name, toast]);
+
   const hasCart = route.name === 'bistro' && count > 0;
 
   // Inside a room, details slide in from the right and out to the right; changing room only fades.
@@ -57,10 +78,12 @@ function Shell({ room, onRoom }: { room: string; onRoom: (room: string) => void 
           {route.name === 'album' && <AlbumScreen albumId={route.albumId} photoId={route.photoId} />}
           {route.name === 'bistro' && <BistroScreen />}
           {route.name === 'orders' && <OrdersScreen />}
+          {route.name === 'christmas' && !hidden && <ChristmasScreen step={route.step} />}
+          {route.name === 'control' && <ControlScreen room={room} />}
           {route.name === 'rooftop' && <RooftopScreen />}
         </motion.div>
       </main>
-      <footer className="bottom">
+      <footer className="bottom" hidden={route.name === 'christmas'}>
         {hasCart && <CartBar />}
         <AudioPlayer />
         <Dock active={tabOf(route)} />
