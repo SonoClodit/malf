@@ -75,6 +75,7 @@ scripts/                geometria e asset del logo (python + node)
 - **Scena:** nessun `<Html>` di drei (il suo smontaggio genera errori `removeChild`): le etichette sono DOM. Nessun download di HDR o CDN: l'ambiente è `Lightformer`. La scena è dentro `ErrorBoundary`.
 - **Luci:** massimo 5 `pointLight` (con Natale sono 4) nella scena. Preferire materiali emissive.
 - **Allocazioni nel loop:** nessun `new THREE.*` dentro `useFrame`. Usare costanti di modulo.
+- **Barra in basso:** tab bar a tutta larghezza attaccata al bordo, tinta unita uguale allo sfondo (così la fascia iOS sotto il viewport non si nota). Sopra, mini-player con copertina Spotify (`song` in `content.ts`) e barra del carrello.
 - **Audio:** l'iframe YouTube vive nello shell e non si smonta mai; il pulsante segue lo stato riferito dal player. Nessun autoplay: si parte solo da un tap.
 - **Dati e privacy:** il codice coppia di default è nel bundle per scelta. Non rimuoverlo senza parlarne con l'utente. Gli ordini non passano più per email. Nessun segreto nel client: le chiavi sono variabili Vercel.
 - **Stile:** italiano in UI. Palette del brand (vedi sopra). Niente blu freddo, niente rosa fluo. Animazioni con `motion/react` e rispetto di `prefers-reduced-motion`.

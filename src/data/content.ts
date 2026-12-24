@@ -41,4 +41,10 @@ export const LETTERS = [
   { id: 'sei-mesi', title: 'I primi sei mesi', subtitle: '19 settembre 2026', body: ALBUM_LETTER },
 ];
 
-export const song = { videoId: '5ptdEemGjrQ', title: 'La nostra canzone' };
+// The cover comes from Spotify's image server; offline the player shows a note instead.
+export const song = {
+  videoId: '5ptdEemGjrQ',
+  title: 'A Thousand Years',
+  artist: 'John Michael Howell, JVKE, ZVC',
+  cover: 'https://i.scdn.co/image/ab67616d00001e027f578d3fdfad86ae99447118',
+};

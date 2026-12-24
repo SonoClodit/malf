@@ -1,4 +1,3 @@
-import { motion } from 'motion/react';
 import { Building2, Camera, Stars, Utensils, type LucideIcon } from 'lucide-react';
 import { navigate, type Tab } from '../lib/router';
 import { useBistro } from '../state/bistro';
@@ -29,8 +28,7 @@ export function Dock({ active }: { active: Tab }) {
             onClick={() => (window.location.pathname === to ? scrollToTop() : navigate(to))}
           >
             <span className="dock-icon">
-              {isActive && <motion.span layoutId="dock-indicator" className="dock-indicator" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
-              <Icon size={18} strokeWidth={1.8} />
+              <Icon size={24} strokeWidth={isActive ? 2.1 : 1.7} />
               {badge > 0 && <span className="badge">{badge}</span>}
             </span>
             <small>{label}</small>
