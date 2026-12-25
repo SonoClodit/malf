@@ -23,8 +23,8 @@ const rise = (delay: number) => ({ initial: { opacity: 0, y: 18 }, animate: { op
 // The gift, one chapter at a time. The URL holds the chapter; going back always returns to where it was opened.
 export function ChristmasScreen({ room, step }: { room: string; step?: string }) {
   const { playing, play, toggle } = useSong();
-  const film = useFilm(room); // on its way since the first page
   const current: Step = STEPS.find((item) => item === step) ?? 'inizio';
+  const film = useFilm(room, current === 'cinema'); // on its way since the first page
   // Past the film, the palazzo gets its cinema.
   const { started, cinema, update } = useChristmas();
   const over = current === 'lettera' || current === 'buoni';

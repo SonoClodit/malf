@@ -53,7 +53,7 @@ api/cover.js            GET copertine del cinema: elenco fisso di indirizzi (Wik
 api/film.js             GET/PUT film di Natale a pezzi (Vercel Blob privato)
 api/natale.js           GET/PATCH sorpresa di Natale (Vercel Blob privato)
 api/orders.js           GET/POST/PATCH ordini per stanza (Vercel Blob privato)
-public/                 manifest, icone (icons/), favicon, og-image, sw.js, media/ (foto)
+public/                 manifest, icone (icons/), favicon, og-image, sw.js, media/ (solo la stampa della stanza, mai foto personali)
 brand/                  riferimento visivo del brand
 scripts/                geometria e asset del logo (python + node)
 ```
@@ -83,6 +83,7 @@ scripts/                geometria e asset del logo (python + node)
 - **Luci:** massimo 5 `pointLight` (con Natale sono 5) nella scena. Preferire materiali emissive.
 - **Allocazioni nel loop:** nessun `new THREE.*` dentro `useFrame`. Usare costanti di modulo.
 - **Barra in basso:** tab bar a tutta larghezza attaccata al bordo, tinta unita uguale allo sfondo (così la fascia iOS sotto il viewport non si nota). Sopra, mini-player con copertina Spotify (`song` in `content.ts`) e barra del carrello.
+- **Aggiornamenti:** `lib/update.ts` ricarica l'app al ritorno sullo schermo se online c'è una versione nuova (mai con un pannello aperto, un caricamento in corso o la regia; durante il regalo solo dopo 2 minuti di assenza). `state/film.ts` richiede la versione del film a ogni ingresso e ritorno, e non lo cambia mai mentre è sul muro.
 - **Audio:** l'iframe YouTube vive nello shell e non si smonta mai; il pulsante segue lo stato riferito dal player. Nessun autoplay: si parte solo da un tap.
 - **Dati e privacy:** il codice coppia di default è nel bundle per scelta. Non rimuoverlo senza parlarne con l'utente. Gli ordini non passano più per email. Nessun segreto nel client: le chiavi sono variabili Vercel.
 - **Stile:** italiano in UI. Palette del brand (vedi sopra). Niente blu freddo, niente rosa fluo. Animazioni con `motion/react` e rispetto di `prefers-reduced-motion`.

@@ -4,10 +4,14 @@ export const holdUpdate = () => { busy += 1; };
 export const releaseUpdate = () => { busy -= 1; };
 
 const MIN_GAP = 30_000;
+const LONG_AWAY = 120_000;
 let last = 0;
+let hiddenAt = 0;
 
-async function check() {
-  if (document.visibilityState !== 'visible' || Date.now() - last < MIN_GAP) return;
+// `back`: the app has just come back on screen. After a long absence the gift may reload too: its URL holds the chapter.
+async function check(back = false) {
+  if (document.visibilityState !== 'visible' || (!back && Date.now() - last < MIN_GAP)) return;
+  const away = back && hiddenAt ? Date.now() - hiddenAt : 0;
   last = Date.now();
   const current = document.querySelector<HTMLScriptElement>('script[type="module"][src^="/assets/"]')?.getAttribute('src');
   if (!current) return;
@@ -15,12 +19,15 @@ async function check() {
     const response = await fetch('/index.html', { cache: 'no-store' });
     const html = response.ok ? await response.text() : '';
     const latest = html.match(/src="(\/assets\/index-[^"]+\.js)"/)?.[1];
-    const occupied = busy > 0 || document.querySelector('.sheet, .viewer, .natale, .regia');
+    const occupied = busy > 0 || document.querySelector(away > LONG_AWAY ? '.sheet, .viewer, .regia' : '.sheet, .viewer, .natale, .regia');
     if (latest && latest !== current && !occupied) window.location.reload();
   } catch { /* offline: next time */ }
 }
 
 export function watchUpdates() {
-  document.addEventListener('visibilitychange', () => void check());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void check(true);
+    else hiddenAt = Date.now();
+  });
   window.setInterval(() => void check(), 60_000);
 }

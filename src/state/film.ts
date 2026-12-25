@@ -9,7 +9,10 @@ const pause = (ms: number) => new Promise((resolve) => { window.setTimeout(resol
 
 // The film is fetched whole, once, while the present is being unwrapped: on the wall it never stops to load.
 let film: Film = { url: null, progress: 0, failed: false };
-let loading = '';
+let loaded = ''; // room and version of the film in memory
+let wanted = '';
+let busy = false;
+let onWall = false;
 const listeners = new Set<() => void>();
 const set = (next: Partial<Film>) => { film = { ...film, ...next }; listeners.forEach((listener) => listener()); };
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
@@ -34,6 +37,11 @@ async function load(room: string) {
   if (!answer) throw new Error('no film');
   const { version, parts, size } = (await answer.json()) as Manifest;
   if (!version || !(parts > 0)) throw new Error('no film');
+  const key = `${room} ${version}`;
+  if (film.url && loaded === key) return;
+  const old = film.url;
+  if (old && !loaded.startsWith(`${room} `)) set({ url: null });
+  if (!film.url) set({ progress: 0, failed: false });
   const pieces: Blob[] = [];
   let next = 0;
   let done = 0;
@@ -44,21 +52,33 @@ async function load(room: string) {
       if (!part) throw new Error('missing part');
       pieces[i] = await part.blob();
       done += pieces[i].size;
-      set({ progress: Math.min(1, done / size) });
+      if (!film.url) set({ progress: Math.min(1, done / size) });
     }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, work));
   if (done !== size) throw new Error('incomplete');
-  set({ url: URL.createObjectURL(new Blob(pieces, { type: 'video/mp4' })), progress: 1 });
+  while (onWall && (film.url || film.failed)) await pause(1000); // never swapped under their eyes
+  loaded = key;
+  set({ url: URL.createObjectURL(new Blob(pieces, { type: 'video/mp4' })), progress: 1, failed: false });
+  if (old) URL.revokeObjectURL(old);
 }
 
-export function useFilm(room: string): Film {
+// Asks which version is online and downloads it only when it is not the one in memory.
+function refresh(room: string) {
+  wanted = room;
+  if (busy) return;
+  busy = true;
+  load(room).catch(() => { if (!film.url) set({ failed: true }); }).finally(() => { busy = false; if (wanted !== room) refresh(wanted); });
+}
+
+// While the film is on the wall (`showing`) it is never replaced.
+export function useFilm(room: string, showing: boolean): Film {
   useEffect(() => {
-    if (loading === room && !film.failed) return;
-    loading = room;
-    if (film.url) URL.revokeObjectURL(film.url);
-    set({ url: null, progress: 0, failed: false });
-    load(room).catch(() => set({ failed: true }));
-  }, [room]);
+    onWall = showing;
+    const check = () => { if (document.visibilityState === 'visible' && !(showing && (film.url || film.failed))) refresh(room); };
+    check();
+    document.addEventListener('visibilitychange', check);
+    return () => { onWall = false; document.removeEventListener('visibilitychange', check); };
+  }, [room, showing]);
   return useSyncExternalStore(subscribe, () => film);
 }
