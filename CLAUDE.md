@@ -9,7 +9,7 @@ MALF è un'app per iPhone/iPad per due persone. Quattro stanze, ognuna su un URL
 - `/bistro` **Bistrot**: menù a baci con carrello. `/bistro/ordini`: ordini di entrambi, nuovo → in preparazione → servito.
 - `/rooftop` **Rooftop**: giorni insieme, prossime date, frase di oggi, lettere. Le stanze si raggiungono dal dock e dal Palazzo, non da qui.
 
-- **Natale 2026:** sorpresa nascosta finché non parte da `/regia` (pagina senza link: anteprima, lettera, avvio). `api/natale.js` salva avvio e lettera per codice coppia. Attiva: decorazioni sul palazzo (`scene/Christmas.tsx`, fino al 6 gennaio), regalo a capitoli su `/natale`, riga sul Rooftop. I buoni riscattati sono ordini a 0 baci.
+- **Natale 2026:** sorpresa nascosta finché non parte da `/regia` (pagina senza link: anteprima, lettera, avvio). `api/natale.js` salva avvio e lettera per codice coppia. Attiva: decorazioni sul palazzo (`scene/Christmas.tsx`, fino al 6 gennaio), regalo a capitoli su `/natale`, riga sul Rooftop. I buoni riscattati sono ordini a 0 baci. Il capitolo AirPods è una scena 3D a gesti (`scene/AirPods.tsx`: fiocco, carta, custodia con molla e magnete, cuffie), caricata a parte; i suoni sono generati in `lib/sfx.ts` e si chiudono prima della canzone.
 
 ## Principio: è un'app, non un sito
 - Niente hero, slogan, logo ripetuto, footer o moduli sempre aperti dentro le schermate. Il nome della stanza sta nella barra in alto.

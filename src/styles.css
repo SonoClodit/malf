@@ -275,7 +275,23 @@ html.bottom-band { --bottom-pad: 0px; }
 .chapter p, .reading > p { max-width: 300px; color: var(--text-2); font-size: 16px; }
 .chapter .button { margin-top: 22px; }
 .quiet { min-height: 44px; padding: 0 16px; color: var(--text-2); font-size: 14px; }
-.airpods { width: 190px; height: auto; margin-bottom: 10px; filter: drop-shadow(0 22px 26px rgba(12, 2, 6, 0.6)); }
+.unbox, .unbox-stage { position: absolute; inset: 0; }
+.unbox-stage { touch-action: none; cursor: grab; background: radial-gradient(60% 34% at 50% 40%, rgba(255, 196, 140, 0.2), transparent); }
+.unbox-stage:active { cursor: grabbing; }
+.unbox-stage.at-buds, .unbox-stage.at-worn { cursor: default; }
+.unbox-words { position: absolute; left: 0; right: 0; bottom: 0; min-height: 212px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 28px calc(env(safe-area-inset-bottom) + 20px); text-align: center; pointer-events: none; }
+.unbox-words button { pointer-events: auto; }
+.unbox-words h2 { font-size: 33px; line-height: 1.1; text-wrap: balance; }
+.unbox-words p { max-width: 300px; color: var(--text-2); font-size: 16px; }
+.unbox-words .button { margin-top: 10px; }
+.swipe-hint { margin-top: 10px; color: var(--accent-2); animation: hint-down 1.6s var(--ease) infinite; }
+.swipe-hint.at-paper { animation-name: hint-side; }
+.swipe-hint.at-case { animation-name: hint-up; }
+@keyframes hint-down { from { opacity: 0; transform: translateY(-8px); } 40% { opacity: 1; } to { opacity: 0; transform: translateY(14px); } }
+@keyframes hint-up { from { opacity: 0; transform: translateY(12px); } 40% { opacity: 1; } to { opacity: 0; transform: translateY(-10px); } }
+@keyframes hint-side { from { opacity: 0; transform: translateX(-22px); } 40% { opacity: 1; } to { opacity: 0; transform: translateX(22px); } }
+@media (max-height: 640px) { .unbox-words { gap: 6px; } .unbox-words h2 { font-size: 27px; } .unbox-words p { font-size: 15px; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .big-number { font: 500 clamp(120px, 38vw, 190px)/0.8 var(--font-display); font-variant-numeric: lining-nums; letter-spacing: -0.04em; }
 
 .story, .story-photo { position: absolute; inset: 0; overflow: hidden; background: #14040A; }

@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, Pause, Play, X } from 'lucide-react';
+import { Check, ChevronsDown, ChevronsUp, MoveHorizontal, Pause, Play, X } from 'lucide-react';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ConfirmSheet } from '../components/Sheet';
 import { SnowFall } from '../components/SnowFall';
 import { CHRISTMAS_DAY, VOUCHERS, voucherLine } from '../data/christmas';
 import type { Photo } from '../lib/api';
 import { goBack, navigate } from '../lib/router';
+import { closeSounds, wakeSounds } from '../lib/sfx';
 import { togetherStats } from '../lib/time';
+import type { Gesture, Phase } from '../scene/AirPods';
 import { useAlbums } from '../state/albums';
 import { useBistro } from '../state/bistro';
 import { useChristmas } from '../state/christmas';
@@ -44,6 +47,7 @@ export function ChristmasScreen({ step }: { step?: string }) {
 }
 
 function Opening({ onNext }: { onNext: () => void }) {
+  useEffect(() => { loadAirPods().catch(() => undefined); }, []);
   return (
     <div className="chapter">
       <motion.h1 initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.6, delay: 0.3, ease: EASE }}>Buon Natale, Mary</motion.h1>
@@ -53,31 +57,86 @@ function Opening({ onNext }: { onNext: () => void }) {
   );
 }
 
+// The 3D engine loads apart; the first chapter fetches it while its words appear.
+const loadAirPods = () => import('../scene/AirPods');
+const AirPodsScene = lazy(loadAirPods);
+
+const GIFT_STEPS = {
+  ribbon: { title: 'C’è un pacchetto per te', text: 'Tira il fiocco per slegarlo.', icon: ChevronsDown, action: 'Slega il fiocco' },
+  paper: { title: 'Adesso strappa la carta', text: 'Scorri sul pacco con il dito.', icon: MoveHorizontal, action: 'Strappa la carta' },
+  case: { title: 'Queste le riconosci', text: 'Scorri verso l’alto per aprire la custodia.', icon: ChevronsUp, action: 'Apri la custodia' },
+};
+
 function AirPods({ onNext }: { onNext: () => void }) {
   const { play } = useSong();
+  const [phase, setPhase] = useState<Phase>('ribbon');
+  const [flat, setFlat] = useState(false);
+  const gesture = useRef<Gesture>({ active: false, dx: 0, dy: 0, started: 0, auto: false });
+  const from = useRef({ id: -1, x: 0, y: 0 });
+  const taps = useRef(0);
+  useEffect(() => { taps.current = 0; }, [phase]);
+  useEffect(() => closeSounds, []);
+
+  const down = (event: ReactPointerEvent) => {
+    if (from.current.id !== -1) return;
+    wakeSounds();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    from.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    Object.assign(gesture.current, { active: true, dx: 0, dy: 0, started: gesture.current.started + 1 });
+  };
+  const move = (event: ReactPointerEvent) => {
+    if (event.pointerId !== from.current.id) return;
+    gesture.current.dx = event.clientX - from.current.x;
+    gesture.current.dy = event.clientY - from.current.y;
+  };
+  const up = (event: ReactPointerEvent) => {
+    if (event.pointerId !== from.current.id) return;
+    from.current.id = -1;
+    gesture.current.active = false;
+    // Whoever only taps is not left behind: the third tap does the gesture.
+    if (Math.hypot(gesture.current.dx, gesture.current.dy) < 8 && (taps.current += 1) >= 3) gesture.current.auto = true;
+  };
+  const wear = (music: boolean) => {
+    closeSounds();
+    if (music) play();
+    if (flat) onNext(); else setPhase('worn');
+  };
+
+  const step = phase === 'buds' || phase === 'worn' ? null : GIFT_STEPS[phase];
   return (
-    <div className="chapter">
-      <motion.svg className="airpods" viewBox="0 0 200 170" aria-hidden="true" {...rise(0.1)}>
-        {[1, -1].map((side) => (
-          <g key={side} transform={`translate(100 0) scale(${side} 1) translate(-100 0)`}>
-            <g transform="rotate(9 62 70)">
-              <rect x="56" y="58" width="21" height="88" rx="10.5" fill="#E9DDD6" />
-              <rect x="56" y="58" width="9" height="88" rx="4.5" fill="#F9F4EA" />
-              <ellipse cx="62" cy="52" rx="29" ry="31" fill="#F9F4EA" />
-              <ellipse cx="85" cy="49" rx="13" ry="18" fill="#D9C9C6" transform="rotate(-12 85 49)" />
-              <ellipse cx="89" cy="48" rx="7" ry="11" fill="#5A3440" transform="rotate(-12 89 48)" />
-              <rect x="50" y="34" width="6" height="15" rx="3" fill="#5A3440" transform="rotate(18 53 41)" />
-              <rect x="59" y="137" width="15" height="5" rx="2.5" fill="#B9A6A6" />
-            </g>
-          </g>
-        ))}
-      </motion.svg>
-      <motion.h2 {...rise(0.4)}>Il primo regalo l’hai già aperto</motion.h2>
-      <motion.p {...rise(0.8)}>Metti le tue AirPods. Il resto si ascolta con quelle.</motion.p>
-      <motion.button type="button" className="button primary" onClick={() => { play(); onNext(); }} {...rise(1.3)}>Le ho messe, fai partire la canzone</motion.button>
-      <motion.button type="button" className="quiet" onClick={onNext} {...rise(1.6)}>Continua senza musica</motion.button>
+    <div className="unbox">
+      <div className={`unbox-stage at-${phase}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+        <ErrorBoundary fallback={<OnFail run={() => { setFlat(true); setPhase('buds'); }} />}>
+          <Suspense fallback={null}><AirPodsScene phase={phase} onPhase={setPhase} gesture={gesture} onWorn={onNext} /></Suspense>
+        </ErrorBoundary>
+      </div>
+      <AnimatePresence mode="wait">
+        <motion.div key={phase === 'worn' ? 'buds' : phase} className="unbox-words" initial={{ opacity: 0, y: 14 }} animate={{ opacity: phase === 'worn' ? 0 : 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.4, ease: EASE, delay: phase === 'buds' ? 0.9 : 0.1 }}>
+          {step ? (
+            <>
+              <h2>{step.title}</h2>
+              <p>{step.text}</p>
+              <span className={`swipe-hint at-${phase}`} aria-hidden="true"><step.icon size={26} strokeWidth={1.6} /></span>
+              <button type="button" className="sr-only" onClick={() => { gesture.current.auto = true; }}>{step.action}</button>
+            </>
+          ) : (
+            <>
+              <h2>Il primo regalo l’hai già aperto</h2>
+              <p>Ora indossa le tue AirPods. Il resto si ascolta con quelle.</p>
+              <button type="button" className="button primary" disabled={phase === 'worn'} onClick={() => wear(true)}>Le ho messe, fai partire la canzone</button>
+              <button type="button" className="quiet" disabled={phase === 'worn'} onClick={() => wear(false)}>Continua senza musica</button>
+            </>
+          )}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
+}
+
+// Without 3D the chapter goes straight to its words.
+function OnFail({ run }: { run: () => void }) {
+  useEffect(run, []);
+  return null;
 }
 
 const MAX_PHOTOS = 24;
