@@ -78,7 +78,7 @@ function Shell({ room, onRoom }: { room: string; onRoom: (room: string) => void 
           {route.name === 'album' && <AlbumScreen albumId={route.albumId} photoId={route.photoId} />}
           {route.name === 'bistro' && <BistroScreen />}
           {route.name === 'orders' && <OrdersScreen />}
-          {route.name === 'christmas' && !hidden && <ChristmasScreen step={route.step} />}
+          {route.name === 'christmas' && !hidden && <ChristmasScreen room={room} step={route.step} />}
           {route.name === 'control' && <ControlScreen room={room} />}
           {route.name === 'rooftop' && <RooftopScreen />}
         </motion.div>

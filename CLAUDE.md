@@ -9,7 +9,7 @@ MALF è un'app per iPhone/iPad per due persone. Quattro stanze, ognuna su un URL
 - `/bistro` **Bistrot**: menù a baci con carrello. `/bistro/ordini`: ordini di entrambi, nuovo → in preparazione → servito.
 - `/rooftop` **Rooftop**: giorni insieme, prossime date, frase di oggi, lettere. Le stanze si raggiungono dal dock e dal Palazzo, non da qui.
 
-- **Natale 2026:** sorpresa nascosta finché non parte da `/regia` (pagina senza link: anteprima, lettera, avvio). `api/natale.js` salva avvio e lettera per codice coppia. Attiva: decorazioni sul palazzo (`scene/Christmas.tsx`, fino al 6 gennaio), regalo a capitoli su `/natale`, riga sul Rooftop. I buoni riscattati sono ordini a 0 baci. Il capitolo AirPods è una scena 3D a gesti (`scene/AirPods.tsx`: fiocco, carta, custodia con molla e magnete, cuffie), caricata a parte; i suoni sono generati in `lib/sfx.ts` e si chiudono prima della canzone. La serata cinema (`/natale/cinema`: `screens/Cinema.tsx`, `scene/Room.tsx`, stanza in metri dalla planimetria) si apre solo dalla regia finché il filmato non è pronto: per ora proietta le foto degli album.
+- **Natale 2026:** sorpresa nascosta finché non parte da `/regia` (pagina senza link: anteprima, lettera, avvio). `api/natale.js` salva avvio e lettera per codice coppia. Attiva: decorazioni sul palazzo (`scene/Christmas.tsx`, fino al 6 gennaio), regalo a capitoli su `/natale`, riga sul Rooftop. I buoni riscattati sono ordini a 0 baci. Il capitolo AirPods è una scena 3D a gesti (`scene/AirPods.tsx`: fiocco, carta, custodia con molla e magnete, cuffie), caricata a parte; i suoni sono generati in `lib/sfx.ts` e si chiudono prima della canzone. Dopo le AirPods si entra in stanza (`/natale/cinema`: `screens/Cinema.tsx`, `scene/Room.tsx`, stanza in metri dalla planimetria) e il film della coppia parte sul muro, poi la lettera. Il film ha il suo audio: la canzone di YouTube si ferma e riparte con la lettera. Senza film restano le foto degli album. Il file sta solo nel Blob privato, a pezzi da 4 MB (`api/film.js`, scaricato in anticipo da `state/film.ts`): **la repo è pubblica, il film non va mai committato**.
 
 ## Principio: è un'app, non un sito
 - Niente hero, slogan, logo ripetuto, footer o moduli sempre aperti dentro le schermate. Il nome della stanza sta nella barra in alto.
@@ -48,6 +48,7 @@ src/
   scene/Palazzo.tsx     scena 3D (react-three-fiber), caricata a parte con lazy()
 api/album.js            GET/PUT album per stanza (con controllo di concorrenza 409)
 api/photo.js            GET/PUT/DELETE foto (Vercel Blob privato)
+api/film.js             GET/PUT film di Natale a pezzi (Vercel Blob privato)
 api/natale.js           GET/PATCH sorpresa di Natale (Vercel Blob privato)
 api/orders.js           GET/POST/PATCH ordini per stanza (Vercel Blob privato)
 public/                 manifest, icone (icons/), favicon, og-image, sw.js, media/ (foto)

@@ -4,44 +4,43 @@ import { Check, ChevronsDown, ChevronsUp, MoveHorizontal, Pause, Play, X } from 
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ConfirmSheet } from '../components/Sheet';
 import { SnowFall } from '../components/SnowFall';
-import { CHRISTMAS_DAY, VOUCHERS, voucherLine } from '../data/christmas';
+import { VOUCHERS, voucherLine } from '../data/christmas';
 import { goBack, navigate } from '../lib/router';
 import { closeSounds, wakeSounds } from '../lib/sfx';
-import { togetherStats } from '../lib/time';
 import type { Gesture, Phase } from '../scene/AirPods';
 import { Cinema } from './Cinema';
 import { useBistro } from '../state/bistro';
 import { useChristmas } from '../state/christmas';
 import { useSong } from '../state/song';
-import { useStoryPhotos } from '../state/story';
+import { useFilm } from '../state/film';
 import { useToast } from '../state/toast';
 
-const STEPS = ['inizio', 'airpods', 'foto', 'lettera', 'buoni', 'cinema'] as const; // cinema is not in the story yet: only /regia opens it
+const STEPS = ['inizio', 'airpods', 'cinema', 'lettera', 'buoni'] as const;
 type Step = (typeof STEPS)[number];
 const EASE = [0.22, 1, 0.36, 1] as const;
 const rise = (delay: number) => ({ initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.9, delay, ease: EASE } });
 
 // The gift, one chapter at a time. The URL holds the chapter; going back always returns to where it was opened.
-export function ChristmasScreen({ step }: { step?: string }) {
-  const { playing, toggle } = useSong();
+export function ChristmasScreen({ room, step }: { room: string; step?: string }) {
+  const { playing, play, toggle } = useSong();
+  const film = useFilm(room); // on its way since the first page
   const current: Step = STEPS.find((item) => item === step) ?? 'inizio';
   const go = (next: Step) => navigate(`/natale/${next}`, { replace: true });
   return (
     <section className={`natale step-${current}`} aria-label="Il regalo di Natale">
-      {current !== 'foto' && current !== 'cinema' && <SnowFall />}
+      {current !== 'cinema' && <SnowFall />}
       <AnimatePresence mode="wait">
         <motion.div key={current} className="natale-step" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}>
           {current === 'inizio' && <Opening onNext={() => go('airpods')} />}
-          {current === 'airpods' && <AirPods onNext={() => go('foto')} />}
-          {current === 'foto' && <Photos onNext={() => go('lettera')} />}
+          {current === 'airpods' && <AirPods onNext={() => go('cinema')} />}
+          {current === 'cinema' && <Cinema film={film} onNext={() => { play(); go('lettera'); }} />}
           {current === 'lettera' && <Letter onNext={() => go('buoni')} />}
           {current === 'buoni' && <Vouchers />}
-          {current === 'cinema' && <Cinema />}
         </motion.div>
       </AnimatePresence>
       <header className="natale-bar">
         <button type="button" className="bar-button" aria-label="Chiudi" onClick={() => goBack('/')}><X size={22} /></button>
-        <button type="button" className="bar-button" aria-label={playing ? 'Metti in pausa la canzone' : 'Riproduci la canzone'} onClick={toggle}>{playing ? <Pause size={19} /> : <Play size={19} />}</button>
+        {current !== 'cinema' && <button type="button" className="bar-button" aria-label={playing ? 'Metti in pausa la canzone' : 'Riproduci la canzone'} onClick={toggle}>{playing ? <Pause size={19} /> : <Play size={19} />}</button>}
       </header>
     </section>
   );
@@ -69,7 +68,7 @@ const GIFT_STEPS = {
 };
 
 function AirPods({ onNext }: { onNext: () => void }) {
-  const { play } = useSong();
+  const { playing, toggle } = useSong();
   const [phase, setPhase] = useState<Phase>('ribbon');
   const [flat, setFlat] = useState(false);
   const gesture = useRef<Gesture>({ active: false, dx: 0, dy: 0, started: 0, auto: false });
@@ -97,9 +96,10 @@ function AirPods({ onNext }: { onNext: () => void }) {
     // Whoever only taps is not left behind: the third tap does the gesture.
     if (Math.hypot(gesture.current.dx, gesture.current.dy) < 8 && (taps.current += 1) >= 3) gesture.current.auto = true;
   };
-  const wear = (music: boolean) => {
+  // The song waits for the film.
+  const wear = () => {
     closeSounds();
-    if (music) play();
+    if (playing) toggle();
     if (flat) onNext(); else setPhase('worn');
   };
 
@@ -124,8 +124,7 @@ function AirPods({ onNext }: { onNext: () => void }) {
             <>
               <h2>Il primo regalo l’hai già aperto</h2>
               <p>Ora indossa le tue AirPods. Il resto si ascolta con quelle.</p>
-              <button type="button" className="button primary" disabled={phase === 'worn'} onClick={() => wear(true)}>Le ho messe, fai partire la canzone</button>
-              <button type="button" className="quiet" disabled={phase === 'worn'} onClick={() => wear(false)}>Continua senza musica</button>
+              <button type="button" className="button primary" disabled={phase === 'worn'} onClick={wear}>Le ho messe</button>
             </>
           )}
         </motion.div>
@@ -138,62 +137,6 @@ function AirPods({ onNext }: { onNext: () => void }) {
 function OnFail({ run }: { run: () => void }) {
   useEffect(run, []);
   return null;
-}
-
-const PHOTO_MS = 4200;
-
-function Photos({ onNext }: { onNext: () => void }) {
-  const photos = useStoryPhotos();
-  const [index, setIndex] = useState(0);
-  const [ready, setReady] = useState(false);
-  const last = photos !== null && index >= photos.length;
-  const photo = photos?.[index];
-  const show = (next: number) => { setReady(false); setIndex(Math.max(0, next)); };
-
-  // The clock of a photo starts when it is on screen, so a slow connection never skips one.
-  useEffect(() => {
-    if (!ready || last) return;
-    const id = window.setTimeout(() => show(index + 1), PHOTO_MS);
-    return () => window.clearTimeout(id);
-  }, [ready, index, last]);
-  useEffect(() => { const next = photos?.[index + 1]; if (next) new Image().src = next.data; }, [photos, index]);
-
-  const { days } = togetherStats(CHRISTMAS_DAY);
-  if (last) {
-    return (
-      <div className="chapter">
-        <motion.strong className="big-number" {...rise(0.2)}>{days}</motion.strong>
-        <motion.h2 {...rise(0.7)}>giorni insieme fino a qui</motion.h2>
-        <motion.p {...rise(1.1)}>E questo è il nostro primo Natale.</motion.p>
-        <motion.button type="button" className="button primary" onClick={onNext} {...rise(1.8)}>C’è una lettera per te</motion.button>
-      </div>
-    );
-  }
-  return (
-    <div className="story">
-      <AnimatePresence>
-        {photo && (
-          <motion.div key={photo.id} className="story-photo" initial={{ opacity: 0 }} animate={{ opacity: ready ? 1 : 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.9 }}>
-            <img className="story-back" src={photo.data} alt="" />
-            <motion.img
-              className="story-front"
-              src={photo.data}
-              alt={photo.caption || 'Una nostra foto'}
-              onLoad={() => setReady(true)}
-              onError={() => show(index + 1)}
-              initial={{ scale: index % 2 ? 1.07 : 1 }}
-              animate={{ scale: index % 2 ? 1 : 1.07 }}
-              transition={{ duration: PHOTO_MS / 1000 + 1.2, ease: 'linear' }}
-            />
-            {photo.caption && <p>{photo.caption}</p>}
-          </motion.div>
-        )}
-      </AnimatePresence>
-      <button type="button" className="story-tap left" aria-label="Foto precedente" onClick={() => show(index - 1)} disabled={index === 0} />
-      <button type="button" className="story-tap right" aria-label="Foto successiva" onClick={() => show(index + 1)} />
-      <div className="story-progress" aria-hidden="true">{photos?.map((item, i) => <span key={`${item.id}-${i}`} className={i < index ? 'done' : i === index && ready ? 'now' : ''} />)}</div>
-    </div>
-  );
 }
 
 function Letter({ onNext }: { onNext: () => void }) {

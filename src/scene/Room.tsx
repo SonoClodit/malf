@@ -18,7 +18,7 @@ const LENS = new THREE.Vector3(0.62, 0.62, 3.56);
 const SEAT = new THREE.Vector3(1.75, 1.12, 3.45);
 
 export type RoomPhase = 'enter' | 'bed' | 'film' | 'end';
-type Props = { phase: RoomPhase; large: boolean; photos: string[] | null; onSeated: () => void; onEnd: () => void };
+type Props = { phase: RoomPhase; large: boolean; video: HTMLVideoElement | null; photos: string[] | null; onSeated: () => void; onEnd: () => void };
 
 const WHITE = '#E9E4DA';
 const WOOD = '#B99B80';
@@ -312,7 +312,7 @@ const FILM_VERTEX = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = pro
 const FILM_FRAGMENT = `
 varying vec2 vUv;
 uniform sampler2D a; uniform sampler2D b; uniform float ra; uniform float rb; uniform float za; uniform float zb;
-uniform float blend; uniform float power; uniform float focus;
+uniform float blend; uniform float power; uniform float focus; uniform float video;
 const float R = ${(SCREEN.w / SCREEN.h).toFixed(4)};
 vec3 soft(sampler2D t, vec2 p, float lod, float r) {
   vec3 c = textureLod(t, p, lod).rgb;
@@ -336,6 +336,7 @@ vec3 frame(sampler2D t, float r, float z) {
 }
 void main() {
   vec3 c = mix(frame(a, ra, za), frame(b, rb, zb), blend);
+  if (video > 0.5) c = sRGBTransferEOTF(vec4(c, 1.0)).rgb; // three hands over video frames still encoded
   vec2 d = 0.5 - abs(vUv - 0.5);
   float edge = smoothstep(0.0, 0.006, d.x) * smoothstep(0.0, 0.01, d.y);
   float v = 1.0 - 0.16 * dot((vUv - 0.5) * 1.6, (vUv - 0.5) * 1.6);
@@ -373,6 +374,14 @@ const PATH_S = 11;
 type Slide = { texture: THREE.Texture; ratio: number; tint: THREE.Color };
 const probe = document.createElement('canvas');
 probe.width = probe.height = 1;
+// The average colour of a picture: it lights the room.
+function average(source: CanvasImageSource, tint: THREE.Color) {
+  const ctx = probe.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return;
+  ctx.drawImage(source, 0, 0, 1, 1);
+  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+  tint.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
+}
 function loadSlide(url: string): Promise<Slide> {
   return new Promise((resolve, reject) => {
     const image = new Image();
@@ -383,8 +392,7 @@ function loadSlide(url: string): Promise<Slide> {
       texture.anisotropy = 4;
       texture.needsUpdate = true;
       const tint = new THREE.Color('#B9A58E');
-      const ctx = probe.getContext('2d', { willReadFrequently: true });
-      if (ctx) { ctx.drawImage(image, 0, 0, 1, 1); const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data; tint.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace); }
+      average(image, tint);
       resolve({ texture, ratio: image.naturalWidth / image.naturalHeight, tint });
     };
     image.onerror = reject;
@@ -392,7 +400,7 @@ function loadSlide(url: string): Promise<Slide> {
   });
 }
 
-function Stage({ phase, large, photos, onSeated, onEnd }: Props) {
+function Stage({ phase, large, video, photos, onSeated, onEnd }: Props) {
   const { gl } = useThree();
   const shapes = useMemo(() => ({
     ...buildFurniture(), blanket: buildBlanket(), pillow: buildPillow(), beam: buildBeam(), windows: buildWindowWall(),
@@ -425,7 +433,7 @@ function Stage({ phase, large, photos, onSeated, onEnd }: Props) {
       lens: new THREE.MeshBasicMaterial({ color: '#000000', toneMapped: false }),
       film: new THREE.ShaderMaterial({
         vertexShader: FILM_VERTEX, fragmentShader: FILM_FRAGMENT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
-        uniforms: { a: { value: blank }, b: { value: blank }, ra: { value: 0 }, rb: { value: 0 }, za: { value: 1 }, zb: { value: 1 }, blend: { value: 0 }, power: { value: 0 }, focus: { value: 1 } },
+        uniforms: { a: { value: blank }, b: { value: blank }, ra: { value: 0 }, rb: { value: 0 }, za: { value: 1 }, zb: { value: 1 }, blend: { value: 0 }, power: { value: 0 }, focus: { value: 1 }, video: { value: 0 } },
       }),
       beam: new THREE.ShaderMaterial({ vertexShader: BEAM_VERTEX, fragmentShader: BEAM_FRAGMENT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, uniforms: { tint: { value: new THREE.Color('#B9A58E') }, power: { value: 0 }, time: { value: 0 } } }),
       dust: new THREE.PointsMaterial({ color: '#FFFFFF', size: 0.011, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }),
@@ -462,9 +470,26 @@ function Stage({ phase, large, photos, onSeated, onEnd }: Props) {
   const live = useRef(true);
   useEffect(() => { live.current = true; return () => { live.current = false; const d = deck.current; d.current?.texture.dispose(); d.coming?.texture.dispose(); deck.current = { current: null, coming: null }; }; }, []);
 
+  // The film, when there is one; the photos are what is left without it.
+  const reel = useMemo(() => {
+    if (!video) return null;
+    const texture = new THREE.VideoTexture(video);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.generateMipmaps = true;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.anisotropy = 4;
+    return { texture, tint: new THREE.Color('#8D93B8'), sampled: 0 };
+  }, [video]);
+  useEffect(() => {
+    if (!reel || !video) return;
+    m.film.uniforms.video.value = 1;
+    video.addEventListener('ended', onEnd);
+    return () => { video.removeEventListener('ended', onEnd); m.film.uniforms.video.value = 0; m.film.uniforms.a.value = blank; m.film.uniforms.ra.value = 0; reel.texture.dispose(); };
+  }, [reel, video, m, onEnd]);
+
   const fetchNext = () => {
     const c = s.current;
-    if (!photos || c.waiting || deck.current.coming || c.next >= photos.length) return;
+    if (video || !photos || c.waiting || deck.current.coming || c.next >= photos.length) return;
     c.waiting = true;
     loadSlide(photos[c.next]).then(
       (slide) => { c.waiting = false; c.next += 1; if (live.current) deck.current.coming = slide; else slide.texture.dispose(); },
@@ -489,7 +514,7 @@ function Stage({ phase, large, photos, onSeated, onEnd }: Props) {
     /* the light: the lamp goes out while the projector warms up */
     const film = phase === 'film';
     c.on = film ? c.on + dt : Math.max(0, Math.min(c.on, 1) - dt * 0.8);
-    const power = film ? ease((c.on - 0.7) / 1.3) : ease(c.on);
+    const power = film ? ease(reel ? (c.on - 0.1) / 0.9 : (c.on - 0.7) / 1.3) : ease(c.on);
     c.lampLevel += ((film ? 0 : phase === 'end' ? 0.55 : 1) - c.lampLevel) * (1 - Math.exp(-dt * (film ? 5 : 1.6)));
     const flicker = STILL ? 1 : 1 + 0.02 * Math.sin(c.time * 31) * Math.sin(c.time * 7.7);
 
@@ -513,12 +538,17 @@ function Stage({ phase, large, photos, onSeated, onEnd }: Props) {
     const drift = (t: number) => (STILL ? 1 : 1 + 0.045 * clamp(t / (PHOTO_S + BLEND_S), 0, 1));
     u.zb.value = drift(c.clock);
     u.za.value = c.blend < 1 ? drift(PHOTO_S + c.clock) : drift(c.clock);
-    const last = photos !== null && c.next >= photos.length && !d.coming && !c.waiting;
+    if (reel && video && video.readyState >= 2) {
+      u.a.value = reel.texture; u.ra.value = video.videoWidth / video.videoHeight; u.za.value = 1;
+      if (film && c.time - reel.sampled > 0.25) { reel.sampled = c.time; average(video, reel.tint); }
+    }
+    const last = !reel && photos !== null && c.next >= photos.length && !d.coming && !c.waiting;
     if (film && !c.ended && last && c.clock > PHOTO_S && playing) { c.ended = true; onEnd(); }
 
     u.power.value = power * flicker;
-    u.focus.value += ((film && c.on > 2.6 ? 0 : 1) - u.focus.value) * (1 - Math.exp(-dt * 2.2));
-    if (d.coming && c.blend < 1) c1.copy(d.current?.tint ?? d.coming.tint).lerp(d.coming.tint, ease(c.blend));
+    u.focus.value += ((film && c.on > (reel ? 1.2 : 2.6) ? 0 : 1) - u.focus.value) * (1 - Math.exp(-dt * 2.2));
+    if (reel) c1.copy(reel.tint);
+    else if (d.coming && c.blend < 1) c1.copy(d.current?.tint ?? d.coming.tint).lerp(d.coming.tint, ease(c.blend));
     else if (d.current) c1.copy(d.current.tint);
     else c1.set('#8D93B8');
     c1.lerp(v1Tint, 0.25);
@@ -541,7 +571,7 @@ function Stage({ phase, large, photos, onSeated, onEnd }: Props) {
     const camera = state.camera as THREE.PerspectiveCamera;
     const walk = phase === 'enter' && !STILL ? clamp((c.time - 0.6) / PATH_S, 0, 1) : 1;
     if (phase === 'enter' && walk >= 1 && !c.seated) { c.seated = true; onSeated(); }
-    c.zoom += ((film && c.on > 3.2 ? 1 : 0) - c.zoom) * (1 - Math.exp(-dt * 1.1));
+    c.zoom += ((film && c.on > (reel ? 1.6 : 3.2) ? 1 : 0) - c.zoom) * (1 - Math.exp(-dt * 1.1));
     c.roll += ((film && large && camera.aspect < 1 ? 1 : 0) - c.roll) * (1 - Math.exp(-dt * 3.2));
     const k = ease(walk);
     PATH.getPoint(k, camera.position);
