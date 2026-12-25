@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { AirClock, Foliage, LightCones, Petals, Steam, type Tree } from './Atmosphere';
 import { Batch, paint } from './batch';
 import { STILL } from './motion';
-import { asphalt, brick, concrete, enhance, fbm, snowfield } from './surfaces';
+import { asphalt, brick, concrete, enhance, fbm, plainly, snowfield } from './surfaces';
 
 // The block around the palazzo, in building-local space: MALF stands on the corner of a street (along x)
 // and an avenue (along z). Everything still is merged into a handful of meshes.
@@ -447,6 +447,9 @@ function Fountain() {
 
 /* ---------- Street ---------- */
 
+// Outside the component: a new array at each render would rebuild the reflection from scratch.
+const ROAD_BLUR: [number, number] = [220, 60];
+
 export function City({ snow }: { snow: boolean }) {
   const parts = useMemo(() => cityFor(snow), [snow]);
   const windows = useMemo(towerWindows, []);
@@ -458,7 +461,7 @@ export function City({ snow }: { snow: boolean }) {
       stone: enhance(new THREE.MeshStandardMaterial({ ...plain, ...concrete() }), { rim: 0.12 }),
       metal: enhance(new THREE.MeshStandardMaterial({ ...plain, roughness: 0.5, metalness: 0.35 }), { rim: 0.4 }),
       lit: new THREE.MeshBasicMaterial(plain),
-      glass: new THREE.MeshStandardMaterial({ ...plain, roughness: 0.1, metalness: 0.6 }),
+      glass: plainly({ ...plain, roughness: 0.1, metalness: 0.6 }),
       wood: enhance(new THREE.MeshStandardMaterial({ ...plain, roughness: 0.85 })),
       paintwork: enhance(new THREE.MeshStandardMaterial({ ...plain, roughness: 0.5 })),
       towers: new THREE.MeshStandardMaterial({ ...plain, roughness: 0.9, emissive: '#FFFFFF', emissiveMap: windows, emissiveIntensity: 0.9 }),
@@ -480,7 +483,7 @@ export function City({ snow }: { snow: boolean }) {
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, ROAD, 0]} receiveShadow raycast={() => null}>
         <planeGeometry args={[80, 80]} />
         <MeshReflectorMaterial
-          resolution={512} blur={[220, 60]} mixBlur={1} mixStrength={3.4} mixContrast={1} mirror={0.55} depthScale={0}
+          resolution={512} blur={ROAD_BLUR} mixBlur={1} mixStrength={3.4} mixContrast={1} mirror={0.55} depthScale={0}
           map={wet.map} normalMap={wet.normalMap} roughnessMap={wet.roughnessMap} color={snow ? '#8C8A92' : '#5C5660'} roughness={1} metalness={0.1}
           map-repeat={[16, 16]} normalMap-repeat={[16, 16]} roughnessMap-repeat={[16, 16]}
         />

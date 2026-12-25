@@ -24,7 +24,7 @@ export function Splash() {
           key="splash"
           className="splash"
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0, filter: 'blur(12px)' }}
+          exit={{ opacity: 0 }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
           aria-hidden="true"
         >

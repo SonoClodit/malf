@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { sounds } from '../lib/sfx';
 import { buildBud, buildSeam, buildSpeaker, buildTray, patch, SEAT } from './bud';
 import { STILL } from './motion';
+import { Warm } from './Warm';
 
 // The first gift: a parcel to untie and tear open, the charging case with its magnetic lid, the two AirPods.
 // Sizes follow the real ones: case 50.1 x 46.2 x 21.2 mm, 25 mm = 1 unit.
@@ -213,6 +214,7 @@ const v3 = new THREE.Vector3();
 const q1 = new THREE.Quaternion();
 const q2 = new THREE.Quaternion();
 const e1 = new THREE.Euler();
+const UP = new THREE.Vector3(0, 1, 0);
 const dummy = new THREE.Object3D();
 
 export const makeShapes = () => ({
@@ -481,15 +483,17 @@ function Stage({ phase, onPhase, gesture, onWorn }: { phase: Phase; onPhase: (ne
       const side = i ? 1 : -1;
       const t = Math.max(0, out - i * 0.16);
       const up = smooth(t / 0.9);
-      const go = smooth((t - 0.65) / 1.15);
+      const go = smooth((t - 0.65) / 1.4);
       v1.set(side * SEAT.x, SEAT.y + up * 1.15, SEAT.z).applyMatrix4(caseGroup.current.matrix);
       const bob = STILL ? 0 : Math.sin(time * 1.5 + i * 1.4) * 0.05;
       v2.set(side * 0.8, 0.1 + bob, 1);
       v3.set(side * (height * camera.aspect * 0.5 + 0.7), 0.35, 2);
       bud.position.copy(v1.lerp(v2, go)).lerp(v3, gone);
+      // The pose blends from the case to the air; the full turn is added on top. Blending the turn itself would jump
+      // half way, where the shortest path between the two poses changes side.
       q1.copy(caseGroup.current.quaternion);
-      q2.setFromEuler(e1.set(0.1, side * (0.12 - (1 - go) * Math.PI * 1.2 + (STILL ? 0 : Math.sin(time * 0.7) * 0.42) - gone * 1.2), side * 0.1));
-      bud.quaternion.copy(q1.slerp(q2, go));
+      q2.setFromEuler(e1.set(0.1, side * (0.12 + (STILL ? 0 : Math.sin(time * 0.7) * 0.42) - gone * 1.2), side * 0.1));
+      bud.quaternion.copy(q1.slerp(q2, go)).multiply(q2.setFromAxisAngle(UP, side * (go - 1) * Math.PI * 2));
       const size = THREE.MathUtils.lerp(SEAT.scale * caseGroup.current.scale.x, 1.36, go) * (1 + gone * 0.3);
       bud.scale.set(-side * size, size, size);
     });
@@ -587,11 +591,18 @@ export function Studio() {
   );
 }
 
-export default function AirPodsScene(props: { phase: Phase; onPhase: (next: Phase) => void; gesture: RefObject<Gesture>; onWorn: () => void }) {
+// A constant element: rendered again at each step, it would rebuild its reflections while the AirPods are moving.
+const STUDIO = <Studio />;
+
+// `live` is false while the first page is on screen: the parcel is drawn once out of sight, then waits.
+export default function AirPodsScene({ live, onShown, ...props }: { live: boolean; onShown: () => void; phase: Phase; onPhase: (next: Phase) => void; gesture: RefObject<Gesture>; onWorn: () => void }) {
+  const [warm, setWarm] = useState(false);
+  const [drawn, setDrawn] = useState(false);
   return (
-    <Canvas dpr={[1, 2]} camera={{ fov: FOV, near: 0.1, far: 60, position: [0, 0, 14] }} gl={{ antialias: true, alpha: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 0.95 }}>
-      <Studio />
+    <Canvas frameloop={warm && (live || !drawn) ? 'always' : 'never'} dpr={[1, 2]} camera={{ fov: FOV, near: 0.1, far: 60, position: [0, 0, 14] }} gl={{ antialias: true, alpha: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 0.95 }}>
+      {STUDIO}
       <Stage {...props} />
+      <Warm onReady={() => setWarm(true)} onShown={() => { setDrawn(true); onShown(); }} />
     </Canvas>
   );
 }

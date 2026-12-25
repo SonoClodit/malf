@@ -11,7 +11,18 @@ const hash = (x: number, y: number, seed: number) => {
 const fade = (t: number) => t * t * (3 - 2 * t);
 const wrap = (n: number, period: number) => ((n % period) + period) % period;
 
+// The random values at the corners of the noise grid, computed once per grid and then only read.
+const grids: Float64Array[][] = [];
+function grid(period: number, seed: number) {
+  const bySeed = (grids[seed] ??= []);
+  if (bySeed[period]) return bySeed[period];
+  const values = new Float64Array(period * period);
+  for (let y = 0; y < period; y += 1) for (let x = 0; x < period; x += 1) values[y * period + x] = hash(x, y, seed);
+  return (bySeed[period] = values);
+}
+
 function noise(u: number, v: number, period: number, seed: number) {
+  const g = grid(period, seed);
   const x = u * period;
   const y = v * period;
   const xi = Math.floor(x);
@@ -20,10 +31,10 @@ function noise(u: number, v: number, period: number, seed: number) {
   const fy = fade(y - yi);
   const x0 = wrap(xi, period);
   const x1 = wrap(xi + 1, period);
-  const y0 = wrap(yi, period);
-  const y1 = wrap(yi + 1, period);
-  const top = hash(x0, y0, seed) * (1 - fx) + hash(x1, y0, seed) * fx;
-  const low = hash(x0, y1, seed) * (1 - fx) + hash(x1, y1, seed) * fx;
+  const y0 = wrap(yi, period) * period;
+  const y1 = wrap(yi + 1, period) * period;
+  const top = g[y0 + x0] * (1 - fx) + g[y0 + x1] * fx;
+  const low = g[y1 + x0] * (1 - fx) + g[y1 + x1] * fx;
   return top * (1 - fy) + low * fy;
 }
 export function fbm(u: number, v: number, period: number, octaves: number, seed: number) {
@@ -38,22 +49,61 @@ export function fbm(u: number, v: number, period: number, octaves: number, seed:
   return sum / total;
 }
 
+// The same noise for every pixel of a square texture. Along a row only the position inside the cell changes, so cells
+// and weights are worked out once per side instead of once per pixel.
+function field(size: number, period: number, octaves: number, seed: number) {
+  const sum = new Float64Array(size * size);
+  const low = new Uint16Array(size);
+  const high = new Uint16Array(size);
+  const mix = new Float64Array(size);
+  let amp = 0.5;
+  let total = 0;
+  for (let o = 0; o < octaves; o += 1) {
+    const cells = period * 2 ** o;
+    const g = grid(cells, seed + o);
+    for (let i = 0; i < size; i += 1) {
+      const at = (i / size) * cells;
+      low[i] = Math.floor(at);
+      high[i] = (low[i] + 1) % cells;
+      mix[i] = fade(at - low[i]);
+    }
+    for (let y = 0, i = 0; y < size; y += 1) {
+      const y0 = low[y] * cells;
+      const y1 = high[y] * cells;
+      const fy = mix[y];
+      for (let x = 0; x < size; x += 1, i += 1) {
+        const fx = mix[x];
+        const top = g[y0 + low[x]] * (1 - fx) + g[y0 + high[x]] * fx;
+        const bottom = g[y1 + low[x]] * (1 - fx) + g[y1 + high[x]] * fx;
+        sum[i] += (top * (1 - fy) + bottom * fy) * amp;
+      }
+    }
+    total += amp;
+    amp *= 0.5;
+  }
+  for (let i = 0; i < sum.length; i += 1) sum[i] /= total;
+  return sum;
+}
+
 type Sample = { height: number; tone: number; rough: number; ao: number };
 export type Surface = { map: THREE.Texture; normalMap: THREE.Texture; roughnessMap: THREE.Texture; aoMap: THREE.Texture };
 
-function bake(size: number, relief: number, repeat: number, sample: (u: number, v: number) => Sample): Surface {
+function bake(size: number, relief: number, repeat: number, sample: (u: number, v: number, i: number) => Sample): Surface {
   const height = new Float32Array(size * size);
   const tone = new Uint8Array(size * size * 4);
   const normal = new Uint8Array(size * size * 4);
   const packed = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
-      const s = sample(x / size, y / size);
       const i = y * size + x;
+      const s = sample(x / size, y / size, i);
       height[i] = s.height;
       const t = Math.min(255, s.tone * 255);
-      tone.set([t, t, t, 255], i * 4);
-      packed.set([s.ao * 255, Math.min(255, s.rough * 255), 0, 255], i * 4);
+      const o = i * 4;
+      tone[o] = tone[o + 1] = tone[o + 2] = t;
+      packed[o] = s.ao * 255;
+      packed[o + 1] = Math.min(255, s.rough * 255);
+      tone[o + 3] = packed[o + 3] = 255;
     }
   }
   for (let y = 0; y < size; y += 1) {
@@ -61,7 +111,11 @@ function bake(size: number, relief: number, repeat: number, sample: (u: number, 
       const dx = (height[y * size + wrap(x - 1, size)] - height[y * size + wrap(x + 1, size)]) * relief;
       const dy = (height[wrap(y - 1, size) * size + x] - height[wrap(y + 1, size) * size + x]) * relief;
       const l = Math.hypot(dx, dy, 1);
-      normal.set([(dx / l * 0.5 + 0.5) * 255, (dy / l * 0.5 + 0.5) * 255, (1 / l * 0.5 + 0.5) * 255, 255], (y * size + x) * 4);
+      const o = (y * size + x) * 4;
+      normal[o] = (dx / l * 0.5 + 0.5) * 255;
+      normal[o + 1] = (dy / l * 0.5 + 0.5) * 255;
+      normal[o + 2] = (1 / l * 0.5 + 0.5) * 255;
+      normal[o + 3] = 255;
     }
   }
   const texture = (data: Uint8Array, srgb = false) => {
@@ -87,43 +141,59 @@ const once = <T,>(make: () => T) => { let value: T | undefined; return () => (va
 const COLS = 4;
 const ROWS = 12;
 // Running-bond bricks, each with its own tone, in soft recessed mortar.
-export const brick = once(() => bake(512, 3.2, 1, (u, v) => {
-  const row = Math.floor(v * ROWS);
-  const x = u * COLS + (row % 2) * 0.5;
-  const fx = x - Math.floor(x);
-  const fy = v * ROWS - row;
-  const edge = Math.min(Math.min(fx, 1 - fx) * 3, Math.min(fy, 1 - fy));
-  const face = smooth(0.05, 0.17, edge);
-  const grain = fbm(u, v, 24, 3, 3);
-  const own = hash(wrap(Math.floor(x), COLS), row, 9);
-  const stain = fbm(u, v, 3, 3, 21);
-  return { height: face * (0.75 + own * 0.25) + grain * 0.22, tone: (0.5 + face * (0.26 + own * 0.2)) * (0.8 + stain * 0.35), rough: 0.72 + grain * 0.28, ao: 0.42 + face * 0.58 };
-}));
+export const brick = once(() => {
+  const grainAt = field(512, 24, 3, 3);
+  const stainAt = field(512, 3, 3, 21);
+  return bake(512, 3.2, 1, (u, v, i) => {
+    const row = Math.floor(v * ROWS);
+    const x = u * COLS + (row % 2) * 0.5;
+    const fx = x - Math.floor(x);
+    const fy = v * ROWS - row;
+    const edge = Math.min(Math.min(fx, 1 - fx) * 3, Math.min(fy, 1 - fy));
+    const face = smooth(0.05, 0.17, edge);
+    const grain = grainAt[i];
+    const own = hash(wrap(Math.floor(x), COLS), row, 9);
+    const stain = stainAt[i];
+    return { height: face * (0.75 + own * 0.25) + grain * 0.22, tone: (0.5 + face * (0.26 + own * 0.2)) * (0.8 + stain * 0.35), rough: 0.72 + grain * 0.28, ao: 0.42 + face * 0.58 };
+  });
+});
 
 // Paving slabs, also used for stone trim.
-export const concrete = once(() => bake(256, 2.4, 0.8, (u, v) => {
-  const fx = (u * 2) % 1;
-  const fy = (v * 2) % 1;
-  const face = smooth(0.008, 0.045, Math.min(fx, 1 - fx, fy, 1 - fy));
-  const grain = fbm(u, v, 20, 3, 5);
-  const own = hash(Math.floor(u * 2), Math.floor(v * 2), 4);
-  return { height: face * 0.8 + grain * 0.35, tone: (0.45 + face * 0.38) * (0.75 + grain * 0.3 + own * 0.14), rough: 0.62 + grain * 0.35, ao: 0.45 + face * 0.55 };
-}));
+export const concrete = once(() => {
+  const grainAt = field(256, 20, 3, 5);
+  return bake(256, 2.4, 0.8, (u, v, i) => {
+    const fx = (u * 2) % 1;
+    const fy = (v * 2) % 1;
+    const face = smooth(0.008, 0.045, Math.min(fx, 1 - fx, fy, 1 - fy));
+    const grain = grainAt[i];
+    const own = hash(Math.floor(u * 2), Math.floor(v * 2), 4);
+    return { height: face * 0.8 + grain * 0.35, tone: (0.45 + face * 0.38) * (0.75 + grain * 0.3 + own * 0.14), rough: 0.62 + grain * 0.35, ao: 0.45 + face * 0.55 };
+  });
+});
 
 // Wet asphalt: rough grain, with smooth low areas where the water collects.
-export const asphalt = once(() => bake(512, 2.2, 1, (u, v) => {
-  const wet = smooth(0.5, 0.62, fbm(u, v, 5, 3, 31));
-  const grain = fbm(u, v, 96, 2, 7);
-  const broad = fbm(u, v, 9, 3, 12);
-  return { height: grain * (1 - wet) * 0.8, tone: (0.55 + grain * 0.3 + broad * 0.2) * (1 - wet * 0.45), rough: 0.92 - wet * 0.84, ao: 0.75 + grain * 0.25 };
-}));
+export const asphalt = once(() => {
+  const poolAt = field(512, 5, 3, 31);
+  const grainAt = field(512, 96, 2, 7);
+  const broadAt = field(512, 9, 3, 12);
+  return bake(512, 2.2, 1, (_u, _v, i) => {
+    const wet = smooth(0.5, 0.62, poolAt[i]);
+    const grain = grainAt[i];
+    const broad = broadAt[i];
+    return { height: grain * (1 - wet) * 0.8, tone: (0.55 + grain * 0.3 + broad * 0.2) * (1 - wet * 0.45), rough: 0.92 - wet * 0.84, ao: 0.75 + grain * 0.25 };
+  });
+});
 
 // Fresh snow: soft lumps with a fine sparkle of grain.
-export const snowfield = once(() => bake(256, 2.6, 0.6, (u, v) => {
-  const lumps = fbm(u, v, 5, 4, 51);
-  const grain = fbm(u, v, 64, 2, 8);
-  return { height: lumps * 1.6 + grain * 0.12, tone: 0.86 + lumps * 0.14, rough: 0.78 + grain * 0.2, ao: 0.7 + lumps * 0.3 };
-}));
+export const snowfield = once(() => {
+  const lumpsAt = field(256, 5, 4, 51);
+  const grainAt = field(256, 64, 2, 8);
+  return bake(256, 2.6, 0.6, (_u, _v, i) => {
+    const lumps = lumpsAt[i];
+    const grain = grainAt[i];
+    return { height: lumps * 1.6 + grain * 0.12, tone: 0.86 + lumps * 0.14, rough: 0.78 + grain * 0.2, ao: 0.7 + lumps * 0.3 };
+  });
+});
 
 type Look = { rim?: number; rimColor?: string; sss?: number };
 
@@ -148,6 +218,9 @@ export function enhance<T extends THREE.MeshStandardMaterial>(material: T, { rim
   material.customProgramCacheKey = () => 'malf-look';
   return material;
 }
+// A material without rim or scattering. It goes through the same shader as the others: every different shader is
+// one more to compile before the scene can appear.
+export const plainly = (parameters: THREE.MeshStandardMaterialParameters) => enhance(new THREE.MeshStandardMaterial(parameters), { rim: 0 });
 
 // Volumetric fog for every material: the shader walks from the camera to the surface and sums a drifting,
 // noisy density that is thick on the street and thin above the roofs. The street glows warm inside it.

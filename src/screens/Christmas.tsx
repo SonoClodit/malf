@@ -32,11 +32,18 @@ export function ChristmasScreen({ room, step }: { room: string; step?: string })
       <AnimatePresence mode="wait">
         <motion.div key={current} className="natale-step" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}>
           {current === 'inizio' && <Opening onNext={() => go('airpods')} />}
-          {current === 'airpods' && <AirPods onNext={() => go('cinema')} />}
           {current === 'cinema' && <Cinema film={film} onNext={() => { play(); go('lettera'); }} />}
           {current === 'lettera' && <Letter onNext={() => go('buoni')} />}
           {current === 'buoni' && <Vouchers />}
         </motion.div>
+      </AnimatePresence>
+      {/* Behind the first page the parcel is already being prepared, so it is there at the tap. */}
+      <AnimatePresence>
+        {(current === 'inizio' || current === 'airpods') && (
+          <motion.div key="airpods" className={current === 'airpods' ? 'natale-step kept' : 'natale-step kept away'} inert={current !== 'airpods'} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}>
+            <AirPods live={current === 'airpods'} onNext={() => go('cinema')} />
+          </motion.div>
+        )}
       </AnimatePresence>
       <header className="natale-bar">
         <button type="button" className="bar-button" aria-label="Chiudi" onClick={() => goBack('/')}><X size={22} /></button>
@@ -47,7 +54,6 @@ export function ChristmasScreen({ room, step }: { room: string; step?: string })
 }
 
 function Opening({ onNext }: { onNext: () => void }) {
-  useEffect(() => { loadAirPods().catch(() => undefined); }, []);
   return (
     <div className="chapter">
       <motion.h1 initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.6, delay: 0.3, ease: EASE }}>Buon Natale, Mary</motion.h1>
@@ -57,9 +63,7 @@ function Opening({ onNext }: { onNext: () => void }) {
   );
 }
 
-// The 3D engine loads apart; the first chapter fetches it while its words appear.
-const loadAirPods = () => import('../scene/AirPods');
-const AirPodsScene = lazy(loadAirPods);
+const AirPodsScene = lazy(() => import('../scene/AirPods'));
 
 const GIFT_STEPS = {
   ribbon: { title: 'C’è un pacchetto per te', text: 'Tira il fiocco per slegarlo.', icon: ChevronsDown, action: 'Slega il fiocco' },
@@ -67,10 +71,11 @@ const GIFT_STEPS = {
   case: { title: 'Queste le riconosci', text: 'Scorri verso l’alto per aprire la custodia.', icon: ChevronsUp, action: 'Apri la custodia' },
 };
 
-function AirPods({ onNext }: { onNext: () => void }) {
+function AirPods({ live, onNext }: { live: boolean; onNext: () => void }) {
   const { playing, toggle } = useSong();
   const [phase, setPhase] = useState<Phase>('ribbon');
   const [flat, setFlat] = useState(false);
+  const [shown, setShown] = useState(false);
   const gesture = useRef<Gesture>({ active: false, dx: 0, dy: 0, started: 0, auto: false });
   const from = useRef({ id: -1, x: 0, y: 0 });
   const taps = useRef(0);
@@ -106,9 +111,9 @@ function AirPods({ onNext }: { onNext: () => void }) {
   const step = phase === 'buds' || phase === 'worn' ? null : GIFT_STEPS[phase];
   return (
     <div className="unbox">
-      <div className={`unbox-stage at-${phase}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      <div className={`unbox-stage at-${phase} ${shown ? 'shown' : ''}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <ErrorBoundary fallback={<OnFail run={() => { setFlat(true); setPhase('buds'); }} />}>
-          <Suspense fallback={null}><AirPodsScene phase={phase} onPhase={setPhase} gesture={gesture} onWorn={onNext} /></Suspense>
+          <Suspense fallback={null}><AirPodsScene live={live} onShown={() => setShown(true)} phase={phase} onPhase={setPhase} gesture={gesture} onWorn={onNext} /></Suspense>
         </ErrorBoundary>
       </div>
       <AnimatePresence mode="wait">

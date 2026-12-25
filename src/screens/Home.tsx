@@ -1,13 +1,16 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Settings } from 'lucide-react';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { TopBar } from '../components/Page';
 import { useChristmas } from '../state/christmas';
 import { navigate } from '../lib/router';
+import { lastView } from '../lib/view';
 import type { Zone } from '../scene/Palazzo';
 
 // The 3D engine is most of the app's weight: it loads apart, so the other rooms open without it.
-const PalazzoScene = lazy(() => import('../scene/Palazzo').then((module) => ({ default: module.PalazzoScene })));
+// The signs are painted once, so their letters must be here before them.
+const letters = Promise.all(['600 40px "Cormorant Garamond"', '700 40px Manrope'].map((font) => document.fonts.load(font))).catch(() => undefined);
+const PalazzoScene = lazy(() => Promise.all([import('../scene/Palazzo'), letters]).then(([module]) => ({ default: module.PalazzoScene })));
 
 const BADGES: { zone: Zone; label: string; to: string }[] = [
   { zone: 'album', label: 'Studio', to: '/album' },
@@ -20,10 +23,13 @@ const FLIGHT_MS = 950;
 const GIFT_MS = 2350;
 
 // Home: the palazzo fills the whole screen. A tap flies the camera into a zone, then the room opens.
-export function HomeScreen({ onSettings }: { onSettings: () => void }) {
+// It stays mounted behind the other rooms (active = false), so coming back is immediate.
+export function HomeScreen({ active, onSettings }: { active: boolean; onSettings: () => void }) {
   const { decor, preview } = useChristmas();
   const badges = decor ? [...BADGES, GIFT_BADGE] : BADGES;
   const [flyTo, setFlyTo] = useState<Zone | null>(null);
+  const [shown, setShown] = useState(false);
+  const view = useMemo(() => lastView(decor), [decor]);
   const [today, setToday] = useState(() => new Date());
   const badgeRefs = useRef<Record<Zone, HTMLElement | null>>({ album: null, bistro: null, universe: null, gift: null });
   const timer = useRef<number | undefined>(undefined);
@@ -33,6 +39,8 @@ export function HomeScreen({ onSettings }: { onSettings: () => void }) {
     return () => { window.clearInterval(id); window.clearTimeout(timer.current); };
   }, []);
 
+  useEffect(() => { if (!active) { window.clearTimeout(timer.current); setFlyTo(null); } }, [active]);
+
   const launch = (zone: Zone) => {
     if (flyTo) return;
     setFlyTo(zone);
@@ -40,10 +48,11 @@ export function HomeScreen({ onSettings }: { onSettings: () => void }) {
   };
 
   return (
-    <section className="palazzo-full" aria-label="MALF CITY, il palazzo">
+    <section className={`palazzo-full ${shown ? 'shown' : ''}`} aria-label="MALF CITY, il palazzo">
+      {view && <img className="palazzo-view" src={view} alt="" />}
       <ErrorBoundary fallback={<div className="scene-fallback"><p>Il palazzo non è disponibile su questo dispositivo. Apri le stanze dal menù in basso.</p></div>}>
         <Suspense fallback={null}>
-          <PalazzoScene flyTo={flyTo} onZone={launch} badgeRefs={badgeRefs.current} christmas={decor} />
+          <PalazzoScene flyTo={flyTo} onZone={launch} badgeRefs={badgeRefs.current} christmas={decor} active={active} onShown={() => setShown(true)} />
           <div className={flyTo ? 'palazzo-badges leaving' : 'palazzo-badges'}>
             {badges.map((badge) => (
               <div key={badge.zone} className={`palazzo-badge ${badge.zone}`} ref={(el) => { badgeRefs.current[badge.zone] = el; }}>

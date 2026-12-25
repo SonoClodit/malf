@@ -60,6 +60,12 @@ function Shell({ room, onRoom }: { room: string; onRoom: (room: string) => void 
     wasStarted.current = christmas.started;
   }, [christmas.started, route.name, toast]);
 
+  // The palazzo is the slowest thing to build: once seen it waits behind the rooms. The gift needs the memory for itself.
+  const isHome = route.name === 'home';
+  const visited = useRef(false);
+  if (isHome) visited.current = true;
+  if (route.name === 'christmas') visited.current = false;
+
   const hasCart = route.name === 'bistro' && count > 0;
 
   // Inside a room, details slide in from the right and out to the right; changing room only fades.
@@ -72,8 +78,8 @@ function Shell({ room, onRoom }: { room: string; onRoom: (room: string) => void 
     <div className={`app ${route.name === 'home' ? 'is-home' : ''} ${hasCart ? 'has-cart' : ''}`}>
       <Splash />
       <main className="stage">
-        <motion.div key={key} className="screen" initial={{ opacity: 0, x: from }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}>
-          {route.name === 'home' && <HomeScreen onSettings={() => setSettings(true)} />}
+        {visited.current && <div className={isHome ? 'screen kept' : 'screen kept away'} inert={!isHome}><HomeScreen active={isHome} onSettings={() => setSettings(true)} /></div>}
+        {!isHome && <motion.div key={key} className="screen" initial={{ opacity: 0, x: from }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}>
           {route.name === 'albums' && <AlbumsScreen />}
           {route.name === 'album' && <AlbumScreen albumId={route.albumId} photoId={route.photoId} />}
           {route.name === 'bistro' && <BistroScreen />}
@@ -81,7 +87,7 @@ function Shell({ room, onRoom }: { room: string; onRoom: (room: string) => void 
           {route.name === 'christmas' && !hidden && <ChristmasScreen room={room} step={route.step} />}
           {route.name === 'control' && <ControlScreen room={room} />}
           {route.name === 'rooftop' && <RooftopScreen />}
-        </motion.div>
+        </motion.div>}
       </main>
       <footer className="bottom" hidden={route.name === 'christmas'}>
         {hasCart && <CartBar />}

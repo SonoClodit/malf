@@ -1,4 +1,6 @@
 /* MALF: one night palette, taken from the brand sheet. Components read the tokens below. */
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 300 700; font-display: swap; src: url('./assets/fonts/cormorant-garamond-latin-wght-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Manrope'; font-weight: 200 800; font-display: swap; src: url('./assets/fonts/manrope-latin-wght-normal.woff2') format('woff2'); }
 :root {
   --bg: #2A0A14;
   --bg-2: #3D1120;
@@ -41,6 +43,9 @@ h2 { font: 500 27px/1.15 var(--font-display); }
 /* ---------- Shell ---------- */
 .app { position: fixed; inset: 0; overflow: hidden; background: var(--bg); }
 .app.has-cart { --bottom-h: calc(var(--bottom-pad) + 176px); }
+/* Kept: a 3D layer that stays mounted behind the others, invisible and out of reach. */
+.kept { transition: opacity 0.24s var(--ease), visibility 0s; }
+.kept.away { opacity: 0; visibility: hidden; transition: none; }
 .stage, .screen { position: absolute; inset: 0; }
 .stage { overflow: hidden; }
 
@@ -168,10 +173,11 @@ html.bottom-band { --bottom-pad: 0px; }
 /* ---------- Palazzo ---------- */
 .palazzo-full { position: absolute; inset: 0; background: var(--bg); }
 .palazzo-canvas, .palazzo-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
-.palazzo-canvas { animation: appear 0.6s var(--ease); }
-@keyframes appear { from { opacity: 0; } }
-.palazzo-badges { position: absolute; inset: 0; pointer-events: none; transition: opacity 0.3s; }
-.palazzo-badges.leaving { opacity: 0; }
+.palazzo-view { position: absolute; inset: 0; width: 100%; height: 100%; }
+.palazzo-canvas, .palazzo-badges, .unbox-stage canvas { opacity: 0; transition: opacity 0.5s var(--ease); }
+.shown .palazzo-canvas, .shown .palazzo-badges, .unbox-stage.shown canvas { opacity: 1; }
+.palazzo-badges { position: absolute; inset: 0; pointer-events: none; }
+.palazzo-full .palazzo-badges.leaving { opacity: 0; }
 .palazzo-badge { position: absolute; left: 0; top: 0; pointer-events: auto; will-change: transform; }
 .palazzo-badge button { position: relative; display: block; padding: 5px 12px; border-radius: 14px; background: rgba(28, 7, 14, 0.88); box-shadow: var(--ring), var(--shadow); font-size: 10px; font-weight: 700; line-height: 1.2; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
 /* The pill stays compact; the tap area around it does not. */

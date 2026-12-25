@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { time } from './Atmosphere';
 import { Batch } from './batch';
 import { HOUSES, TREES, WALK } from './City';
-import { enhance, snowfield } from './surfaces';
+import { enhance, plainly, snowfield } from './surfaces';
 
 // Everything here is in building-local space, like the palazzo itself.
 const DECK = 3.25;
@@ -283,8 +283,8 @@ function Gift({ opening, onOpen }: { opening: boolean; onOpen: () => void }) {
   const glow = useRef<THREE.PointLight>(null);
   const beam = useRef<THREE.MeshBasicMaterial>(null);
   const since = useRef(0);
-  const paper = useMemo(() => new THREE.MeshStandardMaterial({ color: '#F9F4EA', roughness: 0.55, emissive: '#F9D9B0', emissiveIntensity: 0.22 }), []);
-  const ribbon = useMemo(() => new THREE.MeshStandardMaterial({ color: '#A8324A', roughness: 0.35, emissive: '#A8324A', emissiveIntensity: 0.45 }), []);
+  const paper = useMemo(() => plainly({ color: '#F9F4EA', roughness: 0.55, emissive: '#F9D9B0', emissiveIntensity: 0.22 }), []);
+  const ribbon = useMemo(() => plainly({ color: '#A8324A', roughness: 0.35, emissive: '#A8324A', emissiveIntensity: 0.45 }), []);
   useFrame(({ clock }, dt) => {
     since.current = opening ? since.current + dt : 0;
     const t = clock.elapsedTime;
@@ -328,7 +328,8 @@ const STAR = new THREE.Color(2.4, 1.6, 0.7);
 export function Christmas({ opening, onOpen }: { opening: boolean; onOpen: () => void }) {
   const snow = useMemo(() => enhance(new THREE.MeshStandardMaterial({ color: '#FBF7F6', ...snowfield() }), { rim: 0.22, rimColor: '#FFE3DC', sss: 0.35 }), []);
   const still = useMemo(buildStill, []);
-  useEffect(() => () => { still.dispose(); snow.dispose(); }, [still, snow]);
+  const m = useMemo(() => ({ still: plainly({ vertexColors: true, roughness: 0.5 }), star: plainly({ color: '#FFE7B8', emissive: '#FFC867', emissiveIntensity: 3.4 }) }), []);
+  useEffect(() => () => { still.dispose(); snow.dispose(); m.still.dispose(); m.star.dispose(); }, [still, snow, m]);
   return (
     <>
       <Snow />
@@ -336,12 +337,12 @@ export function Christmas({ opening, onOpen }: { opening: boolean; onOpen: () =>
       {[-2.2, 2.2].map((x) => <mesh key={x} position={[x, 0.88, 1.9]} scale={[1, 0.45, 1]} material={snow}><sphereGeometry args={[0.12, 16, 10]} /></mesh>)}
       {/* the palazzo's water tank */}
       <mesh position={[-1.78, 4.4, -0.62]} material={snow}><coneGeometry args={[0.39, 0.24, 18]} /></mesh>
-      <mesh geometry={still} castShadow><meshStandardMaterial vertexColors roughness={0.5} /></mesh>
+      <mesh geometry={still} material={m.still} castShadow />
       <Fronds />
       <Baubles />
       <Bulbs />
       <group position={TREE}>
-        <mesh position={[0, 1.5 * TREE_SIZE, 0]} rotation={[0, 0.4, 0]}><octahedronGeometry args={[0.1]} /><meshStandardMaterial color="#FFE7B8" emissive="#FFC867" emissiveIntensity={3.4} /></mesh>
+        <mesh position={[0, 1.5 * TREE_SIZE, 0]} rotation={[0, 0.4, 0]} material={m.star}><octahedronGeometry args={[0.1]} /></mesh>
         <pointLight position={[0.35, 0.7, 0.6]} color="#FFC98A" intensity={2.2} distance={3} decay={2} />
       </group>
       {DECOR.stars.map((at) => <mesh key={at[2]} position={at} scale={[1, 1.5, 0.5]}><octahedronGeometry args={[0.2]} /><meshBasicMaterial color={STAR} /></mesh>)}

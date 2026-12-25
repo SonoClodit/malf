@@ -7,7 +7,9 @@ import { Christmas, GIFT } from './Christmas';
 import { City, Neon, waterTank } from './City';
 import { Effects } from './Effects';
 import { STILL } from './motion';
-import { brick, concrete, enhance } from './surfaces';
+import { brick, concrete, enhance, plainly } from './surfaces';
+import { rememberView } from '../lib/view';
+import { Warm } from './Warm';
 
 export type Zone = 'album' | 'bistro' | 'universe' | 'gift';
 
@@ -44,6 +46,7 @@ const ZONE_POSE: Record<Zone, { pos: THREE.Vector3; look: THREE.Vector3 }> = {
 // Home: the corner seen from across the crossing. It drifts slowly from side to side.
 const HOME = { look: new THREE.Vector3(0.45, 1.35, 0), height: 4.6, azimuth: 0.6, drift: 0.13 };
 const homeDistance = (aspect: number) => (aspect < 0.8 ? 24 : 15.5);
+const START: [number, number, number] = [13.8, HOME.height + 1.35, 19.8];
 
 const tmpV = new THREE.Vector3();
 const UNIT = new THREE.Vector3(1, 1, 1);
@@ -242,8 +245,12 @@ function Building({ onZone, christmas, opening }: { onZone: (z: Zone) => void; c
       studio: standard(COLORS.studio, 0.4),
       bistro: standard(COLORS.bistro, 0.4),
       iron: standard(COLORS.iron, 0.5, 0.4),
-      candle: new THREE.MeshStandardMaterial({ color: '#FFE0B0', emissive: PALETTE.candle, emissiveIntensity: 2.6 }),
-      bulbs: new THREE.MeshStandardMaterial({ color: '#FFD9A8', emissive: PALETTE.candle, emissiveIntensity: 3.2 }),
+      candle: plainly({ color: '#FFE0B0', emissive: PALETTE.candle, emissiveIntensity: 2.6 }),
+      bulbs: plainly({ color: '#FFD9A8', emissive: PALETTE.candle, emissiveIntensity: 3.2 }),
+      niche: plainly({ color: '#8A3432', emissive: PALETTE.candle, emissiveIntensity: 0.2, roughness: 0.9 }),
+      tabletop: plainly({ color: '#F3E3CB', roughness: 0.5 }),
+      deck: plainly({ color: '#5A3A34', roughness: 0.8 }),
+      table: plainly({ color: '#8E5F48', roughness: 0.5 }),
       windows: glowing(view, 1.15),
       gallery: glowing(pictures, 1.05),
       mural: enhance(new THREE.MeshStandardMaterial({ map: wall, normalMap: brick().normalMap, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.8, emissive: '#FFFFFF', emissiveMap: wall, emissiveIntensity: 0.2 })),
@@ -289,8 +296,8 @@ function Building({ onZone, christmas, opening }: { onZone: (z: Zone) => void; c
         {[-0.705, 0.705].map((x) => <mesh key={x} position={[x, -0.02, 0]} castShadow material={m.bistro}><boxGeometry args={[0.21, 0.94, 0.18]} /></mesh>)}
         {[-0.585, 0.585].map((x) => <mesh key={x} position={[x, -0.02, 0.1]} material={iron}><boxGeometry args={[0.03, 0.94, 0.05]} /></mesh>)}
         {[-0.475, 0.435].map((y) => <mesh key={y} position={[0, y, 0.1]} material={iron}><boxGeometry args={[1.2, 0.03, 0.05]} /></mesh>)}
-        <mesh position={[0, -0.02, -0.11]}><planeGeometry args={[1.2, 0.94]} /><meshStandardMaterial color="#8A3432" emissive={PALETTE.candle} emissiveIntensity={0.2} roughness={0.9} /></mesh>
-        <mesh position={[0, -0.2, 0]} scale={[1, 1, 0.26]}><cylinderGeometry args={[0.32, 0.32, 0.03, 32]} /><meshStandardMaterial color="#F3E3CB" roughness={0.5} /></mesh>
+        <mesh position={[0, -0.02, -0.11]} material={m.niche}><planeGeometry args={[1.2, 0.94]} /></mesh>
+        <mesh position={[0, -0.2, 0]} scale={[1, 1, 0.26]} material={m.tabletop}><cylinderGeometry args={[0.32, 0.32, 0.03, 32]} /></mesh>
         <mesh position={[0, -0.34, 0]} material={iron}><cylinderGeometry args={[0.02, 0.03, 0.27, 10]} /></mesh>
         {[-0.12, 0.12].map((x) => <mesh key={x} position={[x, -0.105, 0]} material={candle}><cylinderGeometry args={[0.018, 0.018, 0.16, 8]} /></mesh>)}
         <mesh geometry={cloth.bistro} material={m.cloth} castShadow />
@@ -299,7 +306,7 @@ function Building({ onZone, christmas, opening }: { onZone: (z: Zone) => void; c
 
       {/* Rooftop terrace: deck seated on the parapet (top at y 3.13), slim railing, pergola, one table, two stools */}
       <Zone3D zone="universe" position={[0, 3.19, 0]} onZone={onZone}>
-        <mesh receiveShadow><boxGeometry args={[2.7, 0.12, 1.85]} /><meshStandardMaterial color="#5A3A34" roughness={0.8} /></mesh>
+        <mesh receiveShadow material={m.deck}><boxGeometry args={[2.7, 0.12, 1.85]} /></mesh>
         {/* railing: thin iron rail on posts around the deck edge */}
         <mesh position={[0, 0.17, 0.915]} material={iron}><boxGeometry args={[2.7, 0.03, 0.03]} /></mesh>
         <mesh position={[0, 0.17, -0.915]} material={iron}><boxGeometry args={[2.7, 0.03, 0.03]} /></mesh>
@@ -314,7 +321,7 @@ function Building({ onZone, christmas, opening }: { onZone: (z: Zone) => void; c
         {bulbs.map((x, i) => <mesh key={i} position={[x * 0.62, 0.98 - Math.sin((x + 1.7) * 0.9) * 0.05, -0.58]} material={m.bulbs}><sphereGeometry args={[0.028, 8, 8]} /></mesh>)}
         {/* low round table with a candle lantern */}
         <mesh position={[0, 0.178, 0.3]} castShadow material={iron}><cylinderGeometry args={[0.025, 0.025, 0.235, 10]} /></mesh>
-        <mesh position={[0, 0.31, 0.3]} castShadow><cylinderGeometry args={[0.2, 0.2, 0.03, 28]} /><meshStandardMaterial color="#8E5F48" roughness={0.5} /></mesh>
+        <mesh position={[0, 0.31, 0.3]} castShadow material={m.table}><cylinderGeometry args={[0.2, 0.2, 0.03, 28]} /></mesh>
         <mesh position={[0, 0.355, 0.3]} material={candle}><cylinderGeometry args={[0.04, 0.05, 0.08, 12]} /></mesh>
         {/* two minimal stools */}
         {[-0.45, 0.45].map((x) => (
@@ -340,8 +347,15 @@ function Building({ onZone, christmas, opening }: { onZone: (z: Zone) => void; c
 
 // Camera: home orbit by default; when a zone is chosen it flies in with a damped lerp. The orbit stays on the
 // crossing side, where no other building stands between the camera and the palazzo.
-function CameraRig({ flyTo }: { flyTo: Zone | null }) {
+function CameraRig({ flyTo, active }: { flyTo: Zone | null; active: boolean }) {
   const controls = useRef<React.ElementRef<typeof OrbitControls>>(null);
+  const camera = useThree((state) => state.camera);
+  // Back from a room: the view starts again from the crossing, not from the door it flew into.
+  useEffect(() => {
+    if (!active) return;
+    camera.position.set(...START);
+    controls.current?.target.copy(HOME.look);
+  }, [active, camera]);
   useFrame((state, dt) => {
     const c = controls.current;
     if (!c) return;
@@ -428,15 +442,28 @@ function FogDrift() {
 // At the last step bloom and grading are switched off too.
 const SHARPNESS = [2, 1.5, 1.15, 1];
 
-// Mounted only on the home. Night only: no day code path.
-export function PalazzoScene({ flyTo, onZone, badgeRefs, christmas }: { flyTo: Zone | null; christmas: boolean; onZone: (z: Zone) => void; badgeRefs: Record<Zone, HTMLElement | null> }) {
+// What the shiny surfaces reflect. A constant element: inside the component it would be rebuilt at every render.
+const AMBIENCE = (
+  <Environment frames={1} resolution={256}>
+    <color attach="background" args={[PALETTE.haze]} />
+    <Lightformer form="rect" intensity={0.8} position={[0, 6, -4]} scale={[12, 4, 1]} color={PALETTE.rose} />
+    <Lightformer form="rect" intensity={1.6} position={[-6, 2, 4]} scale={[4, 6, 1]} color={PALETTE.candle} />
+    <Lightformer form="rect" intensity={0.8} position={[6, 1, 2]} scale={[3, 5, 1]} color="#D5BEC3" />
+  </Environment>
+);
+
+// Drawn only on the home; in the other rooms it stays ready but still. Night only: no day code path.
+export function PalazzoScene({ flyTo, onZone, badgeRefs, christmas, active, onShown }: { flyTo: Zone | null; christmas: boolean; active: boolean; onShown: () => void; onZone: (z: Zone) => void; badgeRefs: Record<Zone, HTMLElement | null> }) {
   const [level, setLevel] = useState(0);
+  const dress = christmas ? 'festive' : 'daily';
+  const [warm, setWarm] = useState(''); // the dress whose shaders are ready
   return (
     <div className="palazzo-canvas">
       <Canvas
+        frameloop={active && warm === dress ? 'always' : 'never'}
         shadows={{ type: THREE.PCFShadowMap }}
         dpr={Math.min(window.devicePixelRatio, SHARPNESS[level])}
-        camera={{ position: [13.8, HOME.height + 1.35, 19.8], fov: 40, near: 0.1, far: 900 }}
+        camera={{ position: START, fov: 40, near: 0.1, far: 900 }}
         gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }}
       >
         <PerformanceMonitor onDecline={() => setLevel((current) => Math.min(current + 1, SHARPNESS.length - 1))} />
@@ -446,15 +473,11 @@ export function PalazzoScene({ flyTo, onZone, badgeRefs, christmas }: { flyTo: Z
         <Stars radius={80} depth={40} count={700} factor={3} fade speed={0.3} />
         <Lighting christmas={christmas} />
         <Building onZone={onZone} christmas={christmas} opening={flyTo === 'gift'} />
-        <Environment frames={1} resolution={256}>
-          <color attach="background" args={[PALETTE.haze]} />
-          <Lightformer form="rect" intensity={0.8} position={[0, 6, -4]} scale={[12, 4, 1]} color={PALETTE.rose} />
-          <Lightformer form="rect" intensity={1.6} position={[-6, 2, 4]} scale={[4, 6, 1]} color={PALETTE.candle} />
-          <Lightformer form="rect" intensity={0.8} position={[6, 1, 2]} scale={[3, 5, 1]} color="#D5BEC3" />
-        </Environment>
-        <CameraRig flyTo={flyTo} />
+        {AMBIENCE}
+        <CameraRig flyTo={flyTo} active={active} />
         <BadgeProjector refs={badgeRefs} />
         {level < SHARPNESS.length - 1 && <Effects />}
+        <Warm version={dress} offscreen onFrame={(canvas) => rememberView(christmas, canvas)} onReady={() => setWarm(dress)} onShown={onShown} />
       </Canvas>
     </div>
   );

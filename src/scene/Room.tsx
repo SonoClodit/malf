@@ -605,7 +605,7 @@ function Stage({ phase, large, video, photos, onSeated, onEnd }: Props) {
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[W / 2, 0, D / 2]} receiveShadow>
         <planeGeometry args={[W, D]} />
-        <MeshReflectorMaterial map={floor} color="#C9CDD0" resolution={512} blur={[140, 40]} mixBlur={0.8} mixStrength={3} mixContrast={1} mirror={0.6} depthScale={0} roughness={0.55} metalness={0.05} />
+        <MeshReflectorMaterial map={floor} color="#C9CDD0" resolution={512} blur={FLOOR_BLUR} mixBlur={0.8} mixStrength={3} mixContrast={1} mirror={0.6} depthScale={0} roughness={0.55} metalness={0.05} />
       </mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[W / 2, H, D / 2]} material={m.ceiling}><planeGeometry args={[W, D]} /></mesh>
       <mesh position={[W / 2, H / 2, 0]} material={m.front} receiveShadow><planeGeometry args={[W, H]} /></mesh>
@@ -634,6 +634,9 @@ function Stage({ phase, large, video, photos, onSeated, onEnd }: Props) {
   );
 }
 const v1Tint = new THREE.Color('#FFFFFF');
+
+// Outside the component: a new array at each render would rebuild the reflection from scratch.
+const FLOOR_BLUR: [number, number] = [140, 40];
 
 export default function RoomScene(props: Props) {
   return (
