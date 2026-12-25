@@ -3,7 +3,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { sounds } from '../lib/sfx';
-import { buildBud, buildSpeaker, patch } from './bud';
+import { buildBud, buildSeam, buildSpeaker, buildTray, patch, SEAT } from './bud';
 import { STILL } from './motion';
 
 // The first gift: a parcel to untie and tear open, the charging case with its magnetic lid, the two AirPods.
@@ -62,13 +62,13 @@ const buildBody = () => {
   const y = CASE.split;
   const [, a, b] = contour(y);
   const lip = (s: number, at: number): Ring => [at, a - s, b - s];
-  return skin([...levels(-CASE.h, y - 0.012, 26).map((l) => contour(l)), lip(0.004, y - 0.003), lip(0.014, y), lip(0.05, y), lip(0.06, y - 0.006), lip(0.066, y - 0.03), lip(0.072, y - 0.05), lip(0.09, y - 0.058), [y - 0.058, 0.4, 0.12], [y - 0.058, 0, 0]], 2.7);
+  return skin([...levels(-CASE.h, y - 0.012, 26).map((l) => contour(l)), lip(0.004, y - 0.003), lip(0.014, y), lip(0.046, y), lip(0.056, y - 0.006), lip(0.06, y - 0.03), lip(0.064, y - 0.1)], 2.7);
 };
 const buildLid = () => {
   const y = CASE.split;
   const [, a, b] = contour(y);
   const lip = (s: number, at: number): Ring => [at, a - s, b - s];
-  const inner = levels(CASE.h, y, 14).map((l): Ring => { const [, ia, ib] = contour(l, 0.92); return [y + (l - y) * 0.9, ia, ib]; });
+  const inner = levels(CASE.h, y, 14).map((l): Ring => { const [, ia, ib] = contour(l); return [y + (l - y) * 0.92 + 0.004, Math.max(0, ia - 0.066), Math.max(0, ib - 0.066)]; });
   return skin([...inner, lip(0.06, y + 0.006), lip(0.05, y + 0.004), lip(0.014, y + 0.004), lip(0.004, y + 0.007), ...levels(y + 0.016, CASE.h, 20).map((l) => contour(l))], 2.7);
 };
 // The shallow finger notch across the opening line, half on the body and half on the lid.
@@ -215,40 +215,65 @@ const q2 = new THREE.Quaternion();
 const e1 = new THREE.Euler();
 const dummy = new THREE.Object3D();
 
+export const makeShapes = () => ({
+  body: buildBody(),
+  lid: buildLid(),
+  bud: buildBud(),
+  seam: buildSeam(),
+  tray: (() => { const [, a, b] = contour(CASE.split); return buildTray(a - 0.056, b - 0.056, CASE.split - 0.045); })(),
+  notch: [buildNotch(false), buildNotch(true)],
+  speaker: buildSpeaker(),
+  grilles: [patch([0, 0.335, 0], [0, 0, 1], 0.127, 0.258), patch([-0.11, 0.48, 0.17], [0.24, -1, -0.62], 0.29, 0.07, 0.14)],
+  sensor: patch([-0.018, 0.26, 0.3], [0.05, 0, -1], 0.145, 0.098, -0.7),
+  ring: patch([0, -0.555, -0.3], [0, 0, 1], 0.108, 0.062),
+  mic: patch([0, -0.555, -0.3], [0, 0, 1], 0.068, 0.028, 0, 0.005),
+  pads: [-1, 1].map((x) => patch([x * 0.08, -0.555, STEM_Z + 0.06], [-x, 0, -0.7], 0.05, 0.066)),
+  letter: patch([0, -0.44, 0], [0, 0, -1], 0.085, 0.085),
+  sheets: [buildSheet(-1), buildSheet(1)],
+  loop: strip([[0, 0, 0], [0.22, 0.2, 0], [0.52, 0.27, 0], [0.62, 0.1, 0], [0.44, -0.03, 0], [0.2, -0.03, 0], [0, 0, 0]], 0.3),
+});
+export const makeMaterials = () => {
+  const paper = new THREE.MeshPhysicalMaterial({ map: paperTexture(), roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.4, side: THREE.DoubleSide });
+  paper.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(0.86, 0.8, 0.75);');
+  };
+  return {
+    paper,
+    white: new THREE.MeshPhysicalMaterial({ color: '#FBFBFC', roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide }),
+    shell: new THREE.MeshPhysicalMaterial({ color: '#FBFBFC', roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08, vertexColors: true }),
+    line: new THREE.MeshBasicMaterial({ color: '#B4B4BA' }),
+    dark: new THREE.MeshStandardMaterial({ color: '#17131A', roughness: 0.65 }),
+    chrome: new THREE.MeshStandardMaterial({ color: '#DCDCE0', roughness: 0.3, metalness: 0.55, side: THREE.DoubleSide }),
+    mesh: new THREE.MeshStandardMaterial({ map: meshTexture(), roughness: 0.45, metalness: 0.4, side: THREE.DoubleSide }),
+    glass: new THREE.MeshPhysicalMaterial({ color: '#0A0A0C', roughness: 0.12, clearcoat: 1, side: THREE.DoubleSide }),
+    letters: ['L', 'R'].map((letter) => new THREE.MeshBasicMaterial({ map: letterTexture(letter), transparent: true, side: THREE.DoubleSide })),
+    led: new THREE.MeshBasicMaterial({ color: '#8CFFB0', transparent: true, opacity: 0, toneMapped: false }),
+    satin: new THREE.MeshPhysicalMaterial({ color: '#F1C67C', roughness: 0.32, metalness: 0.35, sheen: 1, sheenColor: new THREE.Color('#FFF0CE'), side: THREE.DoubleSide }),
+  };
+};
+
+type Shapes = ReturnType<typeof makeShapes>;
+type Materials = ReturnType<typeof makeMaterials>;
+
+export function Bud({ right, shapes, m }: { right: boolean; shapes: Shapes; m: Materials }) {
+  return (
+    <>
+      <mesh geometry={shapes.bud} material={m.shell} />
+      <mesh geometry={shapes.speaker} material={m.mesh} />
+      {shapes.grilles.map((grille) => <mesh key={grille.uuid} geometry={grille} material={m.mesh} />)}
+      <mesh geometry={shapes.sensor} material={m.glass} />
+      <mesh geometry={shapes.seam} material={m.line} />
+      <mesh geometry={shapes.ring} material={m.chrome} />
+      <mesh geometry={shapes.mic} material={m.glass} />
+      {shapes.pads.map((pad) => <mesh key={pad.uuid} geometry={pad} material={m.chrome} />)}
+      <mesh geometry={shapes.letter} material={m.letters[right ? 1 : 0]} scale={[right ? -1 : 1, 1, 1]} />
+    </>
+  );
+}
+
 function Stage({ phase, onPhase, gesture, onWorn }: { phase: Phase; onPhase: (next: Phase) => void; gesture: RefObject<Gesture>; onWorn: () => void }) {
-  const shapes = useMemo(() => ({
-    body: buildBody(),
-    lid: buildLid(),
-    bud: buildBud(),
-    notch: [buildNotch(false), buildNotch(true)],
-    speaker: buildSpeaker(),
-    grilles: [patch([0, 0.335, 0], [0, 0, 1], 0.125, 0.25), patch([-0.1, 0.5, 0.05], [0.16, -1, -0.3], 0.3, 0.075, 0.1)],
-    sensor: patch([-0.02, 0.25, 0.3], [0.05, 0, -1], 0.145, 0.098, 0.7),
-    ring: patch([0, -0.555, -0.3], [0, 0, 1], 0.108, 0.062),
-    mic: patch([0, -0.555, -0.3], [0, 0, 1], 0.068, 0.028, 0, 0.005),
-    pads: [-1, 1].map((x) => patch([x * 0.08, -0.555, STEM_Z + 0.06], [-x, 0, -0.7], 0.05, 0.066)),
-    letter: patch([0, -0.44, 0], [0, 0, -1], 0.085, 0.085),
-    sheets: [buildSheet(-1), buildSheet(1)],
-    loop: strip([[0, 0, 0], [0.22, 0.2, 0], [0.52, 0.27, 0], [0.62, 0.1, 0], [0.44, -0.03, 0], [0.2, -0.03, 0], [0, 0, 0]], 0.3),
-  }), []);
-  const m = useMemo(() => {
-    const paper = new THREE.MeshPhysicalMaterial({ map: paperTexture(), roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.4, side: THREE.DoubleSide });
-    paper.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(0.86, 0.8, 0.75);');
-    };
-    return {
-      paper,
-      white: new THREE.MeshPhysicalMaterial({ color: '#FBFBFC', roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide }),
-      dark: new THREE.MeshStandardMaterial({ color: '#17131A', roughness: 0.65 }),
-      well: new THREE.MeshStandardMaterial({ color: '#8E8788', roughness: 0.6 }),
-      chrome: new THREE.MeshStandardMaterial({ color: '#D9D6D6', roughness: 0.18, metalness: 1, side: THREE.DoubleSide }),
-      mesh: new THREE.MeshStandardMaterial({ map: meshTexture(), roughness: 0.45, metalness: 0.4, side: THREE.DoubleSide }),
-      glass: new THREE.MeshPhysicalMaterial({ color: '#0A0A0C', roughness: 0.12, clearcoat: 1, side: THREE.DoubleSide }),
-      letters: ['L', 'R'].map((letter) => new THREE.MeshBasicMaterial({ map: letterTexture(letter), transparent: true, side: THREE.DoubleSide })),
-      led: new THREE.MeshBasicMaterial({ color: '#8CFFB0', transparent: true, opacity: 0, toneMapped: false }),
-      satin: new THREE.MeshPhysicalMaterial({ color: '#F1C67C', roughness: 0.32, metalness: 0.35, sheen: 1, sheenColor: new THREE.Color('#FFF0CE'), side: THREE.DoubleSide }),
-    };
-  }, []);
+  const shapes = useMemo(makeShapes, []);
+  const m = useMemo(makeMaterials, []);
   useEffect(() => () => {
     const { sheets, ...rest } = shapes;
     [...Object.values(rest).flat(), ...sheets.map((sheet) => sheet.geometry)].forEach((g) => g.dispose());
@@ -457,7 +482,7 @@ function Stage({ phase, onPhase, gesture, onWorn }: { phase: Phase; onPhase: (ne
       const t = Math.max(0, out - i * 0.16);
       const up = smooth(t / 0.9);
       const go = smooth((t - 0.65) / 1.15);
-      v1.set(side * 0.47, 0.07 + up * 1.15, 0.01).applyMatrix4(caseGroup.current.matrix);
+      v1.set(side * SEAT.x, SEAT.y + up * 1.15, SEAT.z).applyMatrix4(caseGroup.current.matrix);
       const bob = STILL ? 0 : Math.sin(time * 1.5 + i * 1.4) * 0.05;
       v2.set(side * 0.8, 0.1 + bob, 1);
       v3.set(side * (height * camera.aspect * 0.5 + 0.7), 0.35, 2);
@@ -465,7 +490,7 @@ function Stage({ phase, onPhase, gesture, onWorn }: { phase: Phase; onPhase: (ne
       q1.copy(caseGroup.current.quaternion);
       q2.setFromEuler(e1.set(0.1, side * (0.12 - (1 - go) * Math.PI * 1.2 + (STILL ? 0 : Math.sin(time * 0.7) * 0.42) - gone * 1.2), side * 0.1));
       bud.quaternion.copy(q1.slerp(q2, go));
-      const size = THREE.MathUtils.lerp(0.85 * caseGroup.current.scale.x, 1.36, go) * (1 + gone * 0.3);
+      const size = THREE.MathUtils.lerp(SEAT.scale * caseGroup.current.scale.x, 1.36, go) * (1 + gone * 0.3);
       bud.scale.set(-side * size, size, size);
     });
     if (c.worn > 0.8 && !c.done) { c.done = true; onWorn(); }
@@ -511,8 +536,8 @@ function Stage({ phase, onPhase, gesture, onWorn }: { phase: Phase; onPhase: (ne
       <group ref={caseGroup}>
         <mesh geometry={shapes.body} material={m.white} />
         <mesh geometry={shapes.notch[0]} material={m.white} />
-        {[-1, 1].map((side) => <mesh key={side} position={[side * 0.44, CASE.split - 0.054, 0.02]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.18, 1, 1]} material={m.well}><circleGeometry args={[0.225, 32]} /></mesh>)}
-        {[-1, 1].map((side) => <mesh key={side} position={[side * 0.46, CASE.split - 0.05, 0.02]} rotation={[-Math.PI / 2, 0, 0]} material={m.dark}><circleGeometry args={[0.15, 32]} /></mesh>)}
+        <mesh geometry={shapes.tray} material={m.shell} />
+        <mesh position={[0, -0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} material={m.dark}><planeGeometry args={[1.5, 0.46]} /></mesh>
         <mesh position={[0, 0.18, CASE.b + 0.001]} material={m.led}><circleGeometry args={[0.026, 20]} /></mesh>
         <mesh position={[0, CASE.split, -CASE.b * 0.955]} rotation={[0, 0, Math.PI / 2]} material={m.chrome}><cylinderGeometry args={[0.03, 0.03, 0.72, 16]} /></mesh>
         <mesh position={[0, -CASE.h + 0.012, 0]} material={m.dark}><boxGeometry args={[0.24, 0.03, 0.075]} /></mesh>
@@ -524,14 +549,7 @@ function Stage({ phase, onPhase, gesture, onWorn }: { phase: Phase; onPhase: (ne
 
       {[0, 1].map((i) => (
         <group key={i} ref={(el) => { buds.current[i] = el; }}>
-          <mesh geometry={shapes.bud} material={m.white} />
-          <mesh geometry={shapes.speaker} material={m.mesh} />
-          {shapes.grilles.map((grille) => <mesh key={grille.uuid} geometry={grille} material={m.mesh} />)}
-          <mesh geometry={shapes.sensor} material={m.glass} />
-          <mesh geometry={shapes.ring} material={m.chrome} />
-          <mesh geometry={shapes.mic} material={m.glass} />
-          {shapes.pads.map((pad) => <mesh key={pad.uuid} geometry={pad} material={m.chrome} />)}
-          <mesh geometry={shapes.letter} material={m.letters[i]} scale={[i ? -1 : 1, 1, 1]} />
+          <Bud right={i === 1} shapes={shapes} m={m} />
         </group>
       ))}
 
@@ -550,19 +568,29 @@ function TailShape() {
   return <shapeGeometry args={[shape]} />;
 }
 
+// Neutral product light: white softboxes over a grey room, so the shape reads in greys and not in pinks.
+export function Studio() {
+  return (
+    <>
+      <ambientLight intensity={0.28} color="#F4F4FA" />
+      <directionalLight position={[-2.5, 5, 6]} intensity={1.25} color="#FFFFFF" />
+      <directionalLight position={[5, 1.5, 2]} intensity={0.35} color="#FFE9DA" />
+      <Environment frames={1} resolution={256}>
+        <color attach="background" args={['#77777D']} />
+        <Lightformer form="rect" intensity={3.2} position={[0, 5, 2]} rotation={[Math.PI / 2, 0, 0]} scale={[6, 4, 1]} color="#FFFFFF" />
+        <Lightformer form="rect" intensity={2.4} position={[-5, 1.5, 1.5]} rotation={[0, Math.PI / 2, 0]} scale={[2, 7, 1]} color="#FFFFFF" />
+        <Lightformer form="rect" intensity={1.8} position={[5, 1.5, 1]} rotation={[0, -Math.PI / 2, 0]} scale={[1.4, 7, 1]} color="#FFF6F0" />
+        <Lightformer form="rect" intensity={0.9} position={[0, 2, 6]} scale={[8, 4, 1]} color="#F3F3F7" />
+        <Lightformer form="rect" intensity={0.35} position={[0, -5, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[8, 8, 1]} color="#55555C" />
+      </Environment>
+    </>
+  );
+}
+
 export default function AirPodsScene(props: { phase: Phase; onPhase: (next: Phase) => void; gesture: RefObject<Gesture>; onWorn: () => void }) {
   return (
     <Canvas dpr={[1, 2]} camera={{ fov: FOV, near: 0.1, far: 60, position: [0, 0, 14] }} gl={{ antialias: true, alpha: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 0.95 }}>
-      <ambientLight intensity={0.5} color="#F6F3FF" />
-      <directionalLight position={[-3, 5, 6]} intensity={1.6} color="#FFFFFF" />
-      <directionalLight position={[5, 1, 3]} intensity={0.45} color="#FFB48A" />
-      <Environment frames={1} resolution={256}>
-        <color attach="background" args={['#6E6468']} />
-        <Lightformer form="rect" intensity={3} position={[0, 5, 2]} rotation={[Math.PI / 2, 0, 0]} scale={[6, 3, 1]} color="#FFFFFF" />
-        <Lightformer form="rect" intensity={2.2} position={[-5, 1.5, 2]} rotation={[0, Math.PI / 2, 0]} scale={[2, 6, 1]} color="#FFFFFF" />
-        <Lightformer form="rect" intensity={1.3} position={[5, 1, 1]} rotation={[0, -Math.PI / 2, 0]} scale={[1.2, 6, 1]} color="#FFB98F" />
-        <Lightformer form="rect" intensity={0.7} position={[0, 1, 6]} scale={[7, 4, 1]} color="#F1ECEE" />
-      </Environment>
+      <Studio />
       <Stage {...props} />
     </Canvas>
   );
