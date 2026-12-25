@@ -7,17 +7,18 @@ const KEY = 'malf_vista_v1';
 const WIDTH = 1.5; // image pixels per screen pixel
 const CALM_MS = 3000;
 type View = { of: string; image: string };
-const name = (christmas: boolean) => `${window.innerWidth}x${window.innerHeight}${christmas ? ' natale' : ''} ${import.meta.url.split('/').pop()}`;
+export type Dress = { christmas: boolean; cinema: boolean };
+const name = ({ christmas, cinema }: Dress) => `${window.innerWidth}x${window.innerHeight}${christmas ? ' natale' : ''}${cinema ? ' cinema' : ''} ${import.meta.url.split('/').pop()}`;
 
-export function lastView(christmas: boolean): string | null {
+export function lastView(dress: Dress): string | null {
   const view = readJson<View | null>(KEY, null);
-  return view?.of === name(christmas) ? view.image : null;
+  return view?.of === name(dress) ? view.image : null;
 }
 
 // The frame is taken now but read later: reading it at once would hold the phone until it is fully drawn.
-export function rememberView(christmas: boolean, canvas: HTMLCanvasElement) {
-  if (lastView(christmas)) return;
-  const of = name(christmas);
+export function rememberView(dress: Dress, canvas: HTMLCanvasElement) {
+  if (lastView(dress)) return;
+  const of = name(dress);
   const scale = Math.min(1, (WIDTH * canvas.clientWidth) / canvas.width);
   createImageBitmap(canvas).then((frame) => {
     window.setTimeout(() => {

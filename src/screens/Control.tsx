@@ -33,6 +33,7 @@ export function ControlScreen({ room }: { room: string }) {
       <p className={started ? 'notice on' : 'notice'}>{!loaded ? 'Controllo lo stato…' : started ? 'La sorpresa è partita: Mary la vede.' : 'La sorpresa è nascosta: Mary non vede niente.'}</p>
       <button type="button" className="button" onClick={() => { setPreview(true); navigate('/'); }}>Guarda l’anteprima</button>
       <button type="button" className="button" onClick={() => { setPreview(true); navigate('/natale/cinema'); }}>Prova la stanza con il proiettore</button>
+      <button type="button" className="button" onClick={() => { setPreview(true); navigate('/cinema'); }}>Prova il cinema</button>
       <div className="form">
         <label>La lettera
           <textarea rows={16} maxLength={6000} value={text} onChange={(event) => { setTouched(true); setText(event.target.value); }} />

@@ -6,11 +6,12 @@ import { Dock } from './components/Dock';
 import { SettingsSheet } from './components/SettingsSheet';
 import { Splash } from './components/Splash';
 import { navigate, tabOf, useRoute, type Route } from './lib/router';
-import { readRoom, STORAGE, writeStorage } from './lib/storage';
+import { readJson, readRoom, STORAGE, writeStorage } from './lib/storage';
 import { AlbumScreen, AlbumsScreen } from './screens/Albums';
 import { BistroScreen, OrdersScreen } from './screens/Bistro';
 import { ChristmasScreen } from './screens/Christmas';
 import { ControlScreen } from './screens/Control';
+import { FilmRoom } from './screens/FilmRoom';
 import { HomeScreen } from './screens/Home';
 import { RooftopScreen } from './screens/Rooftop';
 import { AlbumsProvider } from './state/albums';
@@ -39,6 +40,7 @@ export function App() {
   );
 }
 
+const CINEMA_SEEN = 'malf_cinema_visto';
 const screenKey = (route: Route) => (route.name === 'album' ? `album:${route.albumId}` : route.name);
 const isDetail = (route: Route) => route.name === 'album' || route.name === 'orders';
 
@@ -51,7 +53,7 @@ function Shell({ room, onRoom }: { room: string; onRoom: (room: string) => void 
   const key = screenKey(route);
 
   // Before the start, the gift does not exist, not even by its address.
-  const hidden = route.name === 'christmas' && !christmas.active;
+  const hidden = (route.name === 'christmas' && !christmas.active) || (route.name === 'cinema' && !christmas.cinema);
   useEffect(() => { if (hidden) navigate('/', { replace: true }); }, [hidden]);
   // Started while the app is open on another room: call Mary to the palazzo.
   const wasStarted = useRef(christmas.started);
@@ -60,11 +62,20 @@ function Shell({ room, onRoom }: { room: string; onRoom: (room: string) => void 
     wasStarted.current = christmas.started;
   }, [christmas.started, route.name, toast]);
 
-  // The palazzo is the slowest thing to build: once seen it waits behind the rooms. The gift needs the memory for itself.
+  // The first time the cinema is there, the palazzo says so.
+  useEffect(() => {
+    if (!christmas.cinema || christmas.preview || route.name !== 'home' || readJson(CINEMA_SEEN, false)) return;
+    writeStorage(CINEMA_SEEN, true);
+    toast('Nel palazzo ha aperto un cinema. Entra.', { onTap: () => navigate('/cinema') });
+  }, [christmas.cinema, christmas.preview, route.name, toast]);
+
+  // The palazzo is the slowest thing to build: once seen it waits behind the rooms. The gift and the cinema need the memory
+  // for themselves.
   const isHome = route.name === 'home';
   const visited = useRef(false);
   if (isHome) visited.current = true;
-  if (route.name === 'christmas') visited.current = false;
+  const full = route.name === 'christmas' || route.name === 'cinema';
+  if (full) visited.current = false;
 
   const hasCart = route.name === 'bistro' && count > 0;
 
@@ -85,11 +96,12 @@ function Shell({ room, onRoom }: { room: string; onRoom: (room: string) => void 
           {route.name === 'bistro' && <BistroScreen />}
           {route.name === 'orders' && <OrdersScreen />}
           {route.name === 'christmas' && !hidden && <ChristmasScreen room={room} step={route.step} />}
+          {route.name === 'cinema' && !hidden && <FilmRoom filmId={route.filmId} />}
           {route.name === 'control' && <ControlScreen room={room} />}
           {route.name === 'rooftop' && <RooftopScreen />}
         </motion.div>}
       </main>
-      <footer className="bottom" hidden={route.name === 'christmas'}>
+      <footer className="bottom" hidden={full}>
         {hasCart && <CartBar />}
         <AudioPlayer />
         <Dock active={tabOf(route)} />

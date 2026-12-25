@@ -7,6 +7,7 @@ const tint = new THREE.Color();
 // Collects coloured pieces and merges them into one geometry: a whole street costs one draw call per material.
 export class Batch {
   private parts: THREE.BufferGeometry[] = [];
+  get empty() { return this.parts.length === 0; }
 
   // low < 1 darkens the vertices at the foot of the piece, like the occlusion where a wall meets the ground.
   add(source: THREE.BufferGeometry, color: string, at?: [number, number, number], turn = 0, gain = 1, low = 1) {

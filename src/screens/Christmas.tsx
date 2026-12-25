@@ -25,6 +25,10 @@ export function ChristmasScreen({ room, step }: { room: string; step?: string })
   const { playing, play, toggle } = useSong();
   const film = useFilm(room); // on its way since the first page
   const current: Step = STEPS.find((item) => item === step) ?? 'inizio';
+  // Past the film, the palazzo gets its cinema.
+  const { started, cinema, update } = useChristmas();
+  const over = current === 'lettera' || current === 'buoni';
+  useEffect(() => { if (over && started && !cinema) void update({ cinema: true }); }, [over, started, cinema, update]);
   const go = (next: Step) => navigate(`/natale/${next}`, { replace: true });
   return (
     <section className={`natale step-${current}`} aria-label="Il regalo di Natale">

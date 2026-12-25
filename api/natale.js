@@ -7,7 +7,8 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
   headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
 });
 
-// Christmas surprise of a room: when it was started (0 = not yet) and the letter, if it was edited.
+// Christmas surprise of a room: when it was started and when its film was over (0 = not yet; from
+// then on the palazzo has a cinema), and the letter, if it was edited.
 async function handler(request) {
   const url = new URL(request.url, 'https://malf.local');
   const room = (url.searchParams.get('room') || '').trim();
@@ -16,7 +17,7 @@ async function handler(request) {
   try {
     const file = await get(path, { access: 'private', useCache: false });
     const saved = file ? JSON.parse(await new Response(file.stream).text()) : {};
-    const current = { startedAt: Number(saved.startedAt) || 0, letter: typeof saved.letter === 'string' ? saved.letter : '' };
+    const current = { startedAt: Number(saved.startedAt) || 0, cinemaAt: Number(saved.cinemaAt) || 0, letter: typeof saved.letter === 'string' ? saved.letter : '' };
     if (request.method === 'GET') return json(current);
     if (request.method === 'PATCH') {
       let body;
@@ -27,6 +28,8 @@ async function handler(request) {
         next.letter = body.letter.trim();
       }
       if (typeof body?.started === 'boolean') next.startedAt = body.started ? current.startedAt || Date.now() : 0;
+      if (body?.cinema === true) next.cinemaAt = current.cinemaAt || Date.now();
+      if (!next.startedAt) next.cinemaAt = 0;
       await put(path, JSON.stringify(next), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
       return json(next);
     }

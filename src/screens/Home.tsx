@@ -18,6 +18,7 @@ const BADGES: { zone: Zone; label: string; to: string }[] = [
   { zone: 'universe', label: 'Rooftop', to: '/rooftop' },
 ];
 const GIFT_BADGE = { zone: 'gift' as Zone, label: 'Per Mary', to: '/natale' };
+const CINEMA_BADGE = { zone: 'movies' as Zone, label: 'Cinema', to: '/cinema' };
 const FLIGHT_MS = 950;
 // Longer: the camera arrives, then the box opens.
 const GIFT_MS = 2350;
@@ -25,13 +26,13 @@ const GIFT_MS = 2350;
 // Home: the palazzo fills the whole screen. A tap flies the camera into a zone, then the room opens.
 // It stays mounted behind the other rooms (active = false), so coming back is immediate.
 export function HomeScreen({ active, onSettings }: { active: boolean; onSettings: () => void }) {
-  const { decor, preview } = useChristmas();
-  const badges = decor ? [...BADGES, GIFT_BADGE] : BADGES;
+  const { decor, preview, cinema } = useChristmas();
+  const badges = [...BADGES, ...(decor ? [GIFT_BADGE] : []), ...(cinema ? [CINEMA_BADGE] : [])];
   const [flyTo, setFlyTo] = useState<Zone | null>(null);
   const [shown, setShown] = useState(false);
-  const view = useMemo(() => lastView(decor), [decor]);
+  const view = useMemo(() => lastView({ christmas: decor, cinema }), [decor, cinema]);
   const [today, setToday] = useState(() => new Date());
-  const badgeRefs = useRef<Record<Zone, HTMLElement | null>>({ album: null, bistro: null, universe: null, gift: null });
+  const badgeRefs = useRef<Record<Zone, HTMLElement | null>>({ album: null, bistro: null, universe: null, gift: null, movies: null });
   const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -44,7 +45,7 @@ export function HomeScreen({ active, onSettings }: { active: boolean; onSettings
   const launch = (zone: Zone) => {
     if (flyTo) return;
     setFlyTo(zone);
-    timer.current = window.setTimeout(() => navigate([...BADGES, GIFT_BADGE].find((badge) => badge.zone === zone)!.to), zone === 'gift' ? GIFT_MS : FLIGHT_MS);
+    timer.current = window.setTimeout(() => navigate([...BADGES, GIFT_BADGE, CINEMA_BADGE].find((badge) => badge.zone === zone)!.to), zone === 'gift' ? GIFT_MS : FLIGHT_MS);
   };
 
   return (
@@ -52,7 +53,7 @@ export function HomeScreen({ active, onSettings }: { active: boolean; onSettings
       {view && <img className="palazzo-view" src={view} alt="" />}
       <ErrorBoundary fallback={<div className="scene-fallback"><p>Il palazzo non è disponibile su questo dispositivo. Apri le stanze dal menù in basso.</p></div>}>
         <Suspense fallback={null}>
-          <PalazzoScene flyTo={flyTo} onZone={launch} badgeRefs={badgeRefs.current} christmas={decor} active={active} onShown={() => setShown(true)} />
+          <PalazzoScene flyTo={flyTo} onZone={launch} badgeRefs={badgeRefs.current} christmas={decor} cinema={cinema} active={active} onShown={() => setShown(true)} />
           <div className={flyTo ? 'palazzo-badges leaving' : 'palazzo-badges'}>
             {badges.map((badge) => (
               <div key={badge.zone} className={`palazzo-badge ${badge.zone}`} ref={(el) => { badgeRefs.current[badge.zone] = el; }}>

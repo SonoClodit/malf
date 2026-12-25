@@ -8,9 +8,10 @@ export type Route =
   | { name: 'orders' }
   | { name: 'rooftop' }
   | { name: 'christmas'; step?: string }
+  | { name: 'cinema'; filmId?: string }
   | { name: 'control' };
 
-export type Tab = '/' | '/album' | '/bistro' | '/rooftop';
+export type Tab = '/' | '/album' | '/bistro' | '/rooftop' | '/cinema';
 
 export function parseRoute(path: string): Route {
   const parts = path.split('/').filter(Boolean).map((part) => {
@@ -20,6 +21,7 @@ export function parseRoute(path: string): Route {
   if (parts[0] === 'bistro') return { name: parts[1] === 'ordini' ? 'orders' : 'bistro' };
   if (parts[0] === 'rooftop') return { name: 'rooftop' };
   if (parts[0] === 'natale') return { name: 'christmas', step: parts[1] };
+  if (parts[0] === 'cinema') return { name: 'cinema', filmId: parts[1] };
   if (parts[0] === 'regia') return { name: 'control' };
   return { name: 'home' };
 }
@@ -27,6 +29,7 @@ export function parseRoute(path: string): Route {
 export function tabOf(route: Route): Tab {
   if (route.name === 'albums' || route.name === 'album') return '/album';
   if (route.name === 'bistro' || route.name === 'orders') return '/bistro';
+  if (route.name === 'cinema') return '/cinema';
   return route.name === 'rooftop' ? '/rooftop' : '/';
 }
 

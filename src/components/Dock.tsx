@@ -1,6 +1,7 @@
-import { Building2, Camera, Stars, Utensils, type LucideIcon } from 'lucide-react';
+import { Building2, Camera, Clapperboard, Stars, Utensils, type LucideIcon } from 'lucide-react';
 import { navigate, type Tab } from '../lib/router';
 import { useBistro } from '../state/bistro';
+import { useChristmas } from '../state/christmas';
 import { scrollToTop } from './Page';
 import { SnowCap } from './SnowCap';
 
@@ -11,13 +12,17 @@ const ITEMS: { to: Tab; label: string; icon: LucideIcon }[] = [
   { to: '/rooftop', label: 'Rooftop', icon: Stars },
 ];
 
+const CINEMA = { to: '/cinema' as Tab, label: 'Cinema', icon: Clapperboard };
+
 // Tab bar. Tapping the current tab returns to its first screen, then to the top of it.
 export function Dock({ active }: { active: Tab }) {
   const { openOrders } = useBistro();
+  const { cinema } = useChristmas();
+  const items = cinema ? [...ITEMS, CINEMA] : ITEMS;
   return (
-    <nav className="dock" aria-label="Navigazione MALF">
+    <nav className={cinema ? 'dock five' : 'dock'} aria-label="Navigazione MALF">
       <SnowCap on="dock" />
-      {ITEMS.map(({ to, label, icon: Icon }) => {
+      {items.map(({ to, label, icon: Icon }) => {
         const isActive = active === to;
         const badge = to === '/bistro' ? openOrders.length : 0;
         return (

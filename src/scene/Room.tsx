@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { MeshReflectorMaterial, PerformanceMonitor } from '@react-three/drei';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import * as THREE from 'three';
 import { Batch, paint } from './batch';
+import { Decor, paintView, type Poster } from './Decor';
+import { LOOKS } from './looks';
 import { STILL } from './motion';
 import { fbm } from './surfaces';
 
@@ -17,8 +19,11 @@ const SCREEN = { x: 1.75, y: 1.84, w: 2.4, h: 1.35 };
 const LENS = new THREE.Vector3(0.62, 0.62, 3.56);
 const SEAT = new THREE.Vector3(1.75, 1.12, 3.45);
 
-export type RoomPhase = 'enter' | 'bed' | 'film' | 'end';
-type Props = { phase: RoomPhase; large: boolean; video: HTMLVideoElement | null; photos: string[] | null; onSeated: () => void; onEnd: () => void };
+// The surprise plays 'film' and 'end'. The cinema shows the covers ('browse'), then the room dressed as a film ('theme').
+export type RoomPhase = 'enter' | 'bed' | 'film' | 'end' | 'browse' | 'theme';
+export type Title = { id: string; title: string; year: number; cover: string };
+type Evening = { title?: Title; gaze?: RefObject<{ x: number; y: number }>; quick?: boolean };
+type Props = Evening & { phase: RoomPhase; large: boolean; video: HTMLVideoElement | null; photos: string[] | null; onSeated: () => void; onEnd: () => void };
 
 const WHITE = '#E9E4DA';
 const WOOD = '#B99B80';
@@ -59,8 +64,8 @@ const woodGrain = () => paint(256, 256, (ctx) => {
   for (let y = 0; y < 256; y += 1) { ctx.fillStyle = `rgba(92,62,40,${0.05 + 0.2 * fbm(0.3, y / 256, 22, 3, 4)})`; ctx.fillRect(0, y, 256, 1); }
 });
 // The green blanket, in squares with a stitched border.
-const quilt = (relief: boolean) => paint(512, 512, (ctx) => {
-  const greens = ['#2F6B4C', '#3F8260', '#25563D', '#4E9470', '#356F55', '#1F4A35'];
+const GREENS = ['#2F6B4C', '#3F8260', '#25563D', '#4E9470', '#356F55', '#1F4A35'];
+const quilt = (relief: boolean, tones = GREENS) => paint(512, 512, (ctx) => {
   for (let i = 0; i < 4; i += 1) for (let j = 0; j < 4; j += 1) {
     const x = i * 128; const y = j * 128;
     if (relief) {
@@ -69,7 +74,7 @@ const quilt = (relief: boolean) => paint(512, 512, (ctx) => {
       ctx.fillStyle = g; ctx.fillRect(x, y, 128, 128);
       continue;
     }
-    ctx.fillStyle = greens[(i * 2 + j * 3 + (i & j)) % 6];
+    ctx.fillStyle = tones[(i * 2 + j * 3 + (i & j)) % 6];
     ctx.fillRect(x, y, 128, 128);
     ctx.strokeStyle = 'rgba(214,236,220,0.28)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
     ctx.strokeRect(x + 7, y + 7, 114, 114);
@@ -100,6 +105,22 @@ const outside = () => paint(1024, 512, (ctx) => {
     ctx.fillStyle = '#3A2F3A'; ctx.fillRect(x + 8, y, 1.5, 26);
   }
 });
+
+// The same blanket in the two colours of a film.
+const shadeOf = (color: string, k: number) => `#${c1.set(color).multiplyScalar(k).getHexString()}`;
+const quiltOf = ([main, other]: [string, string]) => quilt(false, [main, shadeOf(main, 1.35), shadeOf(main, 0.7), other, shadeOf(main, 1.12), shadeOf(main, 0.5)]);
+// A cover that is missing: the title, as on an old cinema card.
+function titleCard({ title, year }: Title) {
+  return paint(512, 768, (ctx) => {
+    ctx.fillStyle = '#451425'; ctx.fillRect(0, 0, 512, 768);
+    ctx.strokeStyle = '#C5949E'; ctx.lineWidth = 3; ctx.strokeRect(26, 26, 460, 716); ctx.strokeRect(38, 38, 436, 692);
+    ctx.fillStyle = '#F9F4EA'; ctx.textAlign = 'center'; ctx.font = '600 62px "Cormorant Garamond", Georgia, serif';
+    const lines: string[] = [];
+    title.split(' ').forEach((word) => { const last = lines[lines.length - 1]; if (last !== undefined && ctx.measureText(`${last} ${word}`).width < 380) lines[lines.length - 1] = `${last} ${word}`; else lines.push(word); });
+    lines.forEach((line, i) => ctx.fillText(line, 256, 384 + (i - (lines.length - 1) / 2) * 66));
+    ctx.fillStyle = '#C5949E'; ctx.font = '500 34px Manrope, sans-serif'; ctx.fillText(String(year), 256, 670);
+  });
+}
 
 /* ---------- Shapes ---------- */
 
@@ -370,6 +391,7 @@ blank.needsUpdate = true;
 const PATH = new THREE.CatmullRomCurve3([[4.75, 1.62, 0.75], [4.2, 1.6, 1.05], [3.1, 1.52, 1.9], [2.1, 1.35, 3.0], SEAT.toArray()].map((p) => new THREE.Vector3(...(p as [number, number, number]))));
 const GAZE = new THREE.CatmullRomCurve3([[1.35, 0.9, 3.5], [0.9, 0.95, 2.9], [0.5, 1.05, 1.3], [1.3, 1.2, 0.2], [SCREEN.x, 1.5, 0]].map((p) => new THREE.Vector3(...(p as [number, number, number]))));
 const PATH_S = 11;
+const QUICK_S = 4.6; // to choose a film nobody wants to wait
 
 type Slide = { texture: THREE.Texture; ratio: number; tint: THREE.Color };
 const probe = document.createElement('canvas');
@@ -400,7 +422,12 @@ function loadSlide(url: string): Promise<Slide> {
   });
 }
 
-function Stage({ phase, large, video, photos, onSeated, onEnd }: Props) {
+const loadCover = (title: Title): Promise<Slide> => loadSlide(title.cover).catch(() => {
+  const texture = titleCard(title);
+  return { texture, ratio: 2 / 3, tint: new THREE.Color('#8A4A5C') };
+});
+
+function Stage({ phase, large, video, photos, onSeated, onEnd, title, gaze, quick = false }: Props) {
   const { gl } = useThree();
   const shapes = useMemo(() => ({
     ...buildFurniture(), blanket: buildBlanket(), pillow: buildPillow(), beam: buildBeam(), windows: buildWindowWall(),
@@ -457,6 +484,49 @@ function Stage({ phase, large, video, photos, onSeated, onEnd }: Props) {
     floor.dispose(); dust.dispose();
   }, [shapes, m, floor, dust]);
 
+  // The room dressed as a film. It changes in the dark: first the lights go down, then the new things are there.
+  const wanted = phase === 'theme' && title && LOOKS[title.id] ? title.id : null;
+  const [worn, setWorn] = useState(wanted);
+  const look = worn ? LOOKS[worn] : null;
+  const dress = useMemo(() => (look ? { view: paintView(look.view), quilt: quiltOf(look.bed) } : null), [look]);
+  const plain = useMemo(() => ({ view: m.night.map, quilt: m.blanket.map }), [m]);
+  const [poster, setPoster] = useState<Poster | null>(null);
+  const dim = useRef(wanted ? 0 : 1);
+  const level = useRef(dim.current);
+  const lit = useRef(0);
+  useEffect(() => {
+    if (dress) { dress.quilt.wrapS = dress.quilt.wrapT = THREE.RepeatWrapping; }
+    m.night.map = dress?.view ?? plain.view;
+    m.blanket.map = dress?.quilt ?? plain.quilt;
+    m.blanket.sheenColor.set(look ? look.bed[1] : '#7FC79C');
+    m.wall.color.set(look ? look.wall : '#FFFFFF');
+    m.ceiling.color.set(look ? look.wall : '#FFFFFF').lerp(v1Tint, look ? 0.35 : 0);
+    m.curtain.color.set(look ? look.bed[1] : '#F3E9D3').lerp(c1.set('#F3E9D3'), look ? 0.45 : 0);
+    m.rug.color.set(look ? look.bed[1] : '#FFFFFF').lerp(c1.set('#FFFFFF'), look ? 0.4 : 0);
+    s.current.frames = 0; // and the shadows with it
+    lit.current = 0;
+    return () => { dress?.view.dispose(); dress?.quilt.dispose(); m.night.map = plain.view; m.blanket.map = plain.quilt; };
+  }, [dress, look, plain, m]);
+  useEffect(() => {
+    if (!worn || !title || title.id !== worn) return;
+    let over = false; let mine: THREE.Texture | undefined;
+    loadCover(title).then((slide) => { if (over) slide.texture.dispose(); else { mine = slide.texture; setPoster(slide); } });
+    return () => { over = true; setPoster(null); mine?.dispose(); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [worn]);
+  // On the projector, the cover of the film under the finger.
+  const picked = phase === 'browse' ? title : undefined;
+  useEffect(() => {
+    if (!picked) return;
+    let over = false;
+    loadCover(picked).then((slide) => {
+      if (over || !live.current) { slide.texture.dispose(); return; }
+      cue.current?.texture.dispose();
+      cue.current = slide;
+    });
+    return () => { over = true; };
+  }, [picked]);
+
   // Nothing in the room moves: the shadows are drawn once.
   useEffect(() => { gl.shadowMap.autoUpdate = false; gl.shadowMap.needsUpdate = true; }, [gl]);
 
@@ -465,10 +535,11 @@ function Stage({ phase, large, video, photos, onSeated, onEnd }: Props) {
   const bounce = useRef<THREE.PointLight>(null);
   const air = useRef<THREE.HemisphereLight>(null);
   const motes = useRef<THREE.Points>(null);
-  const s = useRef({ time: 0, frames: 0, seated: false, on: 0, lampLevel: 1, zoom: 0, roll: 0, next: 0, index: -1, clock: 0, blend: 1, waiting: false, ended: false });
+  const s = useRef({ time: 0, frames: 0, seated: false, on: 0, lampLevel: 1, zoom: 0, roll: 0, near: 0, wide: 0, yaw: 0, pitch: 0, next: 0, index: -1, clock: 0, blend: 1, waiting: false, ended: false });
   const deck = useRef<{ current: Slide | null; coming: Slide | null }>({ current: null, coming: null });
+  const cue = useRef<Slide | null>(null);
   const live = useRef(true);
-  useEffect(() => { live.current = true; return () => { live.current = false; const d = deck.current; d.current?.texture.dispose(); d.coming?.texture.dispose(); deck.current = { current: null, coming: null }; }; }, []);
+  useEffect(() => { live.current = true; return () => { live.current = false; const d = deck.current; d.current?.texture.dispose(); d.coming?.texture.dispose(); deck.current = { current: null, coming: null }; cue.current?.texture.dispose(); cue.current = null; }; }, []);
 
   // The film, when there is one; the photos are what is left without it.
   const reel = useMemo(() => {
@@ -513,9 +584,17 @@ function Stage({ phase, large, video, photos, onSeated, onEnd }: Props) {
 
     /* the light: the lamp goes out while the projector warms up */
     const film = phase === 'film';
-    c.on = film ? c.on + dt : Math.max(0, Math.min(c.on, 1) - dt * 0.8);
-    const power = film ? ease(reel ? (c.on - 0.1) / 0.9 : (c.on - 0.7) / 1.3) : ease(c.on);
-    c.lampLevel += ((film ? 0 : phase === 'end' ? 0.55 : 1) - c.lampLevel) * (1 - Math.exp(-dt * (film ? 5 : 1.6)));
+    const browse = phase === 'browse';
+    const themed = phase === 'theme';
+    const show = film || browse;
+    lit.current += dt;
+    if (worn !== wanted) { dim.current = Math.max(0, dim.current - dt / 0.7); if (dim.current === 0) setWorn(wanted); }
+    else if (lit.current > 0.15) dim.current = Math.min(1, dim.current + dt / 1.5);
+    const room = ease(dim.current);
+    level.current = room;
+    c.on = show ? c.on + dt : Math.max(0, Math.min(c.on, 1) - dt * 0.8);
+    const power = (film ? ease(reel ? (c.on - 0.1) / 0.9 : (c.on - 0.7) / 1.3) : ease(c.on)) * (worn ? 0 : room);
+    c.lampLevel += ((film ? 0 : browse ? 0.22 : phase === 'end' ? 0.55 : 1) - c.lampLevel) * (1 - Math.exp(-dt * (film ? 5 : 1.6)));
     const flicker = STILL ? 1 : 1 + 0.02 * Math.sin(c.time * 31) * Math.sin(c.time * 7.7);
 
     /* the pictures */
@@ -526,8 +605,9 @@ function Stage({ phase, large, video, photos, onSeated, onEnd }: Props) {
       u.b.value = d.coming.texture; u.rb.value = d.coming.ratio;
       c.blend = 0; c.clock = 0; c.index += 1;
     }
+    if (browse && cue.current && !d.coming && c.blend >= 1) { d.coming = cue.current; cue.current = null; u.b.value = d.coming.texture; u.rb.value = d.coming.ratio; c.blend = 0; c.clock = 0; }
     if (c.blend < 1 && d.coming) {
-      c.blend = Math.min(1, c.blend + dt / BLEND_S);
+      c.blend = Math.min(1, c.blend + dt / (browse ? 0.45 : BLEND_S));
       if (c.blend >= 1) {
         d.current?.texture.dispose();
         d.current = d.coming; d.coming = null;
@@ -535,7 +615,7 @@ function Stage({ phase, large, video, photos, onSeated, onEnd }: Props) {
       }
     }
     u.blend.value = d.coming && c.blend < 1 ? ease(c.blend) : 0;
-    const drift = (t: number) => (STILL ? 1 : 1 + 0.045 * clamp(t / (PHOTO_S + BLEND_S), 0, 1));
+    const drift = (t: number) => (STILL || browse ? 1 : 1 + 0.045 * clamp(t / (PHOTO_S + BLEND_S), 0, 1));
     u.zb.value = drift(c.clock);
     u.za.value = c.blend < 1 ? drift(PHOTO_S + c.clock) : drift(c.clock);
     if (reel && video && video.readyState >= 2) {
@@ -545,8 +625,8 @@ function Stage({ phase, large, video, photos, onSeated, onEnd }: Props) {
     const last = !reel && photos !== null && c.next >= photos.length && !d.coming && !c.waiting;
     if (film && !c.ended && last && c.clock > PHOTO_S && playing) { c.ended = true; onEnd(); }
 
-    u.power.value = power * flicker;
-    u.focus.value += ((film && c.on > (reel ? 1.2 : 2.6) ? 0 : 1) - u.focus.value) * (1 - Math.exp(-dt * 2.2));
+    u.power.value = power * flicker * (browse ? 0.68 : 1); // white covers would burn
+    u.focus.value += (((film && c.on > (reel ? 1.2 : 2.6)) || (browse && c.on > 0.5) ? 0 : 1) - u.focus.value) * (1 - Math.exp(-dt * 2.2));
     if (reel) c1.copy(reel.tint);
     else if (d.coming && c.blend < 1) c1.copy(d.current?.tint ?? d.coming.tint).lerp(d.coming.tint, ease(c.blend));
     else if (d.current) c1.copy(d.current.tint);
@@ -560,23 +640,36 @@ function Stage({ phase, large, video, photos, onSeated, onEnd }: Props) {
     m.beam.uniforms.time.value = c.time;
     m.dust.opacity = power * 0.4 * (1 - 0.85 * c.zoom);
     if (motes.current && !STILL) { motes.current.position.y = Math.sin(c.time * 0.21) * 0.06; motes.current.position.x = Math.sin(c.time * 0.13) * 0.07; }
-    if (bounce.current) { bounce.current.color.copy(tint); bounce.current.intensity = power * flicker * 3.4; }
+    // dressed, the light comes from the painted wall
+    if (bounce.current) { bounce.current.color.copy(look ? c1.set(look.light).lerp(v1Tint, 0.3) : tint); bounce.current.intensity = look ? room * 2.6 : power * flicker * 3.4; }
     m.lens.color.copy(tint).multiplyScalar(power * 2.4);
-    m.lamp.color.set('#FFE2B0').multiplyScalar(0.04 + c.lampLevel);
-    if (lamp.current) lamp.current.intensity = c.lampLevel * 7.5;
-    if (glow.current) glow.current.intensity = c.lampLevel * 0.9;
-    if (air.current) air.current.intensity = 0.16 + c.lampLevel * 0.75;
+    const lampLevel = c.lampLevel * room;
+    m.lamp.color.set('#FFE2B0').multiplyScalar(0.04 + lampLevel);
+    m.night.color.setScalar(look ? room : 1);
+    if (lamp.current) { lamp.current.intensity = lampLevel * (look ? 4.2 : 7.5); lamp.current.color.set(look ? look.light : '#FFD6A6'); if (look) lamp.current.color.lerp(v1Tint, 0.5); }
+    if (glow.current) glow.current.intensity = lampLevel * 0.9;
+    if (air.current) { air.current.intensity = 0.16 * room + lampLevel * 0.75; air.current.color.set(look ? look.light : '#FFE9CF'); if (look) air.current.color.lerp(v1Tint, 0.55); }
 
     /* the camera: a walk to the bed, then closer and closer to the film */
     const camera = state.camera as THREE.PerspectiveCamera;
-    const walk = phase === 'enter' && !STILL ? clamp((c.time - 0.6) / PATH_S, 0, 1) : 1;
+    const walk = phase === 'enter' && !STILL ? clamp((c.time - 0.6) / (quick ? QUICK_S : PATH_S), 0, 1) : 1;
     if (phase === 'enter' && walk >= 1 && !c.seated) { c.seated = true; onSeated(); }
     c.zoom += ((film && c.on > (reel ? 1.6 : 3.2) ? 1 : 0) - c.zoom) * (1 - Math.exp(-dt * 1.1));
     c.roll += ((film && large && camera.aspect < 1 ? 1 : 0) - c.roll) * (1 - Math.exp(-dt * 3.2));
     const k = ease(walk);
     PATH.getPoint(k, camera.position);
     GAZE.getPoint(k, v1);
+    c.near += ((show && !film ? 1 : 0) - c.near) * (1 - Math.exp(-dt * 1.6));
+    c.wide += ((themed ? 1 : 0) - c.wide) * (1 - Math.exp(-dt * 1.6));
     if (camera.aspect > 1) v1.y -= k * 0.42;
+    v1.y += c.near * (camera.aspect > 1 ? 0.12 : -0.5) - c.wide * (camera.aspect > 1 ? 0 : 0.28);
+    if (gaze?.current) {
+      const g = gaze.current;
+      c.yaw += ((themed ? g.x : 0) - c.yaw) * (1 - Math.exp(-dt * 7)); c.pitch += ((themed ? g.y : 0) - c.pitch) * (1 - Math.exp(-dt * 7));
+      v1.sub(camera.position).applyAxisAngle(UP, c.yaw + (STILL ? 0 : c.wide * 0.05 * Math.sin(c.time * 0.22)));
+      v1.y += c.pitch * Math.hypot(v1.x, v1.z);
+      v1.add(camera.position);
+    }
     if (!STILL) { camera.position.y += Math.sin(c.time * 0.9) * 0.006 * (1 - c.zoom); camera.position.x += Math.sin(c.time * 0.5) * 0.008 * (1 - c.zoom); }
     const zoom = ease(c.zoom);
     v2.set(SCREEN.x, SCREEN.y, SEAT.z);
@@ -587,7 +680,7 @@ function Stage({ phase, large, video, photos, onSeated, onEnd }: Props) {
     camera.rotateZ((c.roll * Math.PI) / 2);
     const away = Math.max(0.5, camera.position.z);
     const tall = (half: number) => (Math.atan(half / away) * 360) / Math.PI;
-    const wide = Math.min(76, (Math.atan(Math.tan(0.56) / camera.aspect) * 360) / Math.PI);
+    const wide = Math.min(76 + 8 * c.wide, (Math.atan(Math.tan(0.56) / camera.aspect) * 360) / Math.PI);
     const whole = tall(Math.max(SCREEN.h / 2, SCREEN.w / 2 / camera.aspect) * 1.03);
     const turned = tall(Math.max(SCREEN.w / 2, SCREEN.h / 2 / camera.aspect) * 1.02);
     const fov = THREE.MathUtils.lerp(THREE.MathUtils.lerp(Math.max(52, wide), whole, zoom), turned, c.roll);
@@ -628,12 +721,14 @@ function Stage({ phase, large, video, photos, onSeated, onEnd }: Props) {
       <mesh position={[LENS.x, LENS.y, 3.56]} rotation={[0, Math.PI, 0]} material={m.lens}><circleGeometry args={[0.032, 28]} /></mesh>
 
       <mesh position={[SCREEN.x, SCREEN.y, 0.012]} material={m.film}><planeGeometry args={[SCREEN.w, SCREEN.h]} /></mesh>
+      {look && dress && <Decor key={worn} look={look} view={dress.view} poster={poster} solid={m.matte} dim={level} />}
       <mesh geometry={shapes.beam} material={m.beam} frustumCulled={false} />
       <points ref={motes} geometry={dust} material={m.dust} />
     </>
   );
 }
 const v1Tint = new THREE.Color('#FFFFFF');
+const UP = new THREE.Vector3(0, 1, 0);
 
 // Outside the component: a new array at each render would rebuild the reflection from scratch.
 const FLOOR_BLUR: [number, number] = [140, 40];

@@ -8,6 +8,7 @@ MALF è un'app per iPhone/iPad per due persone. Quattro stanze, ognuna su un URL
 - `/album` **Studio**: griglia di album condivisi. `/album/:id` apre l'album, `/album/:id/:foto` il visore a tutto schermo con didascalia. Dalle opzioni dell'album si riordinano le foto trascinandole (`PhotoSorter`); la prima è la copertina.
 - `/bistro` **Bistrot**: menù a baci con carrello. `/bistro/ordini`: ordini di entrambi, nuovo → in preparazione → servito.
 - `/rooftop` **Rooftop**: giorni insieme, prossime date, frase di oggi, lettere. Le stanze si raggiungono dal dock e dal Palazzo, non da qui.
+- `/cinema` **Cinema**: la stanza da letto; sul proiettore le copertine dei film, per categoria. `/cinema/:film` veste la stanza come quel film. Esiste solo dopo il film della sorpresa (`cinemaAt` in `api/natale.js`; resta anche dopo le feste) o in anteprima da `/regia`.
 
 - **Natale 2026:** sorpresa nascosta finché non parte da `/regia` (pagina senza link: anteprima, lettera, avvio). `api/natale.js` salva avvio e lettera per codice coppia. Attiva: decorazioni sul palazzo (`scene/Christmas.tsx`, fino al 6 gennaio), regalo a capitoli su `/natale`, riga sul Rooftop. I buoni riscattati sono ordini a 0 baci. Il capitolo AirPods è una scena 3D a gesti (`scene/AirPods.tsx`: fiocco, carta, custodia con molla e magnete, cuffie), caricata a parte; i suoni sono generati in `lib/sfx.ts` e si chiudono prima della canzone. Dopo le AirPods si entra in stanza (`/natale/cinema`: `screens/Cinema.tsx`, `scene/Room.tsx`, stanza in metri dalla planimetria) e il film della coppia parte sul muro, poi la lettera. Il film ha il suo audio: la canzone di YouTube si ferma e riparte con la lettera. Senza film restano le foto degli album. Il file sta solo nel Blob privato, a pezzi da 4 MB (`api/film.js`, scaricato in anticipo da `state/film.ts`): **la repo è pubblica, il film non va mai committato**.
 
@@ -48,6 +49,7 @@ src/
   scene/Palazzo.tsx     scena 3D (react-three-fiber), caricata a parte con lazy()
 api/album.js            GET/PUT album per stanza (con controllo di concorrenza 409)
 api/photo.js            GET/PUT/DELETE foto (Vercel Blob privato)
+api/cover.js            GET copertine del cinema: elenco fisso di indirizzi (Wikipedia, AniList), copia nel Blob privato
 api/film.js             GET/PUT film di Natale a pezzi (Vercel Blob privato)
 api/natale.js           GET/PATCH sorpresa di Natale (Vercel Blob privato)
 api/orders.js           GET/POST/PATCH ordini per stanza (Vercel Blob privato)
@@ -67,6 +69,7 @@ scripts/                geometria e asset del logo (python + node)
 - **iOS, bordo inferiore:** con `status-bar-style: black-translucent` iOS sposta la pagina in alto e lascia sotto una fascia non disegnabile, alta come la barra di stato. Lo stile ora è `default`: la pagina parte sotto la barra di stato e arriva in fondo. Le icone installate prima possono restare col vecchio stile: lì `watchBottomBand` (classe `bottom-band`) azzera il margine della dock. Nessun offset negativo sul fondo.
 - **iOS, bordo superiore:** iOS sfoca la zona della barra di stato fino a circa 85pt dal bordo. Logo e titolo stanno sotto: topbar con `padding-top: calc(env(safe-area-inset-top) + 24px)`. Non riportarli più in alto. `theme-color` = colore della topbar.
 - **Diagnostica:** Palazzo → Impostazioni → Misure del dispositivo.
+- **Cinema:** un film = una riga in `data/films.ts`, una in `scene/looks.ts` (paesaggio, luci, coperta, aria, oggetti) e una in `api/cover.js`. I paesaggi sono dipinti in codice (`scene/views.ts`), gli oggetti sono solidi semplici (`scene/props.ts`), generici: niente personaggi copiati. I posti degli oggetti sono in `scene/Decor.tsx`. La stanza cambia al buio. Le copertine non vanno mai nella repo. Il palazzo si smonta entrando in `/cinema`, come in `/natale`.
 - **Caricamenti 3D:** ogni scena passa da `scene/Warm.tsx`, che compila gli shader in parallelo prima di disegnare. Uno shader diverso in più è attesa in più: per materiali semplici usare `plainly()`. `Environment` e gli array passati a `blur` stanno fuori dai componenti, altrimenti si ricostruiscono a ogni render. Le texture usano `field()`, non `fbm()` per pixel. L'ultima vista del palazzo resta sul dispositivo (`lib/view.ts`) e si mostra subito. Il pacco si prepara già sotto la prima pagina di `/natale`.
 - **Caratteri:** ospitati in `src/assets/fonts/` (OFL), nessuna richiesta a Google.
 - **Nebbia della scena:** volumetrica, riscritta negli `ShaderChunk` in `scene/surfaces.ts`. Lì `fog.near` è il tempo e `fog.far` la densità: non sono distanze.

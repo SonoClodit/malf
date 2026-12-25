@@ -11,7 +11,7 @@ import { brick, concrete, enhance, plainly } from './surfaces';
 import { rememberView } from '../lib/view';
 import { Warm } from './Warm';
 
-export type Zone = 'album' | 'bistro' | 'universe' | 'gift';
+export type Zone = 'album' | 'bistro' | 'universe' | 'gift' | 'movies';
 
 // Night-only palette from the MALF identity: burgundy depth, dusty rose, warm ivory, candlelight.
 const PALETTE = {
@@ -31,6 +31,7 @@ const ANCHOR: Record<Zone, THREE.Vector3> = {
   bistro: new THREE.Vector3(1.05, -0.27, 1.9),
   universe: new THREE.Vector3(0, 2.95, 1.38),
   gift: GIFT.clone().setY(GIFT.y + 0.88),
+  movies: new THREE.Vector3(2.5, 0.98, 0),
 };
 export const ANCHOR_WORLD: Record<Zone, THREE.Vector3> = Object.fromEntries(
   (Object.keys(ANCHOR) as Zone[]).map((z) => [z, ANCHOR[z].clone().add(new THREE.Vector3(0, BASE_Y, 0))]),
@@ -42,6 +43,7 @@ const ZONE_POSE: Record<Zone, { pos: THREE.Vector3; look: THREE.Vector3 }> = {
   bistro: { pos: new THREE.Vector3(1.05, 0.2, 3.7), look: ANCHOR_WORLD.bistro.clone().setY(0.45) },
   universe: { pos: new THREE.Vector3(0, 3.7, 5.2), look: new THREE.Vector3(0, 2.7, 0) },
   gift: { pos: new THREE.Vector3(1.5, 3.75, 2.7), look: new THREE.Vector3(0.62, 3.05, 0.3) },
+  movies: { pos: new THREE.Vector3(4.7, 0.15, 0.5), look: new THREE.Vector3(2, 0.1, 0.45) },
 };
 // Home: the corner seen from across the crossing. It drifts slowly from side to side.
 const HOME = { look: new THREE.Vector3(0.45, 1.35, 0), height: 4.6, azimuth: 0.6, drift: 0.13 };
@@ -222,7 +224,34 @@ function awning(color: string, light: string) {
   return batch.build();
 }
 
-function Building({ onZone, christmas, opening }: { onZone: (z: Zone) => void; christmas: boolean; opening: boolean }) {
+// The cinema on the avenue: a marquee over the red door, lit bulbs all around it. No lamp of its own.
+function CinemaFront({ onZone }: { onZone: (z: Zone) => void }) {
+  const parts = useMemo(() => {
+    const body = new Batch(); const bulbs = new Batch();
+    body.box(0.5, 0.34, 1.74, 0.25, 0, 0, '#7A1626').box(0.54, 0.035, 1.8, 0.26, 0.185, 0, '#E9C58A').box(0.54, 0.035, 1.8, 0.26, -0.185, 0, '#E9C58A');
+    for (let i = 0; i < 17; i += 1) for (const y of [-0.215, 0.215]) bulbs.add(new THREE.SphereGeometry(0.022, 8, 6), '#FFD9A0', [0.52, y, -0.86 + (i * 1.72) / 16]);
+    for (let i = 0; i < 5; i += 1) for (const y of [-0.215, 0.215]) for (const z of [-0.89, 0.89]) bulbs.add(new THREE.SphereGeometry(0.022, 8, 6), '#FFD9A0', [0.04 + i * 0.105, y, z]);
+    return { body: body.build(), bulbs: bulbs.build() };
+  }, []);
+  const m = useMemo(() => ({
+    body: plainly({ vertexColors: true, roughness: 0.6 }),
+    bulbs: new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.7, 1.7, 1.7), toneMapped: false }),
+    sign: new THREE.MeshBasicMaterial({ map: sign('CINEMA', '#FFE9C4', '#7A1626'), color: new THREE.Color(1.15, 1.15, 1.15) }),
+    side: new THREE.MeshBasicMaterial({ map: sign('FILM', '#FFE9C4', '#7A1626'), color: new THREE.Color(1.15, 1.15, 1.15) }),
+  }), []);
+  useEffect(() => () => { Object.values(parts).forEach((part) => part.dispose()); Object.values(m).forEach((material) => { if ('map' in material) material.map?.dispose(); material.dispose(); }); }, [parts, m]);
+  return (
+    <Zone3D zone="movies" position={[1.97, 1.36, 0.1]} onZone={onZone}>
+      <mesh geometry={parts.body} material={m.body} castShadow receiveShadow />
+      <mesh geometry={parts.bulbs} material={m.bulbs} />
+      <mesh position={[0.507, 0, 0]} rotation={[0, Math.PI / 2, 0]} material={m.sign}><planeGeometry args={[1.62, 0.29]} /></mesh>
+      <mesh position={[0.26, 0, 0.877]} material={m.side}><planeGeometry args={[0.42, 0.26]} /></mesh>
+      <mesh position={[0.05, -0.92, 0.45]} rotation={[0, Math.PI / 2, 0]}><planeGeometry args={[0.6, 1.1]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>
+    </Zone3D>
+  );
+}
+
+function Building({ onZone, christmas, cinema, opening }: { onZone: (z: Zone) => void; christmas: boolean; cinema: boolean; opening: boolean }) {
   const COLORS = christmas ? FESTIVE : DAILY;
   const parts = useMemo(() => buildPalazzo(christmas), [christmas]);
   const cloth = useMemo(() => ({ album: awning(COLORS.studio, COLORS.cream), bistro: awning(COLORS.door, COLORS.cream) }), [COLORS]);
@@ -332,6 +361,7 @@ function Building({ onZone, christmas, opening }: { onZone: (z: Zone) => void; c
         ))}
       </Zone3D>
 
+      {cinema && <CinemaFront onZone={onZone} />}
       {christmas && <Christmas opening={opening} onOpen={() => onZone('gift')} />}
 
       {/* street lamps */}
@@ -453,9 +483,9 @@ const AMBIENCE = (
 );
 
 // Drawn only on the home; in the other rooms it stays ready but still. Night only: no day code path.
-export function PalazzoScene({ flyTo, onZone, badgeRefs, christmas, active, onShown }: { flyTo: Zone | null; christmas: boolean; active: boolean; onShown: () => void; onZone: (z: Zone) => void; badgeRefs: Record<Zone, HTMLElement | null> }) {
+export function PalazzoScene({ flyTo, onZone, badgeRefs, christmas, cinema, active, onShown }: { flyTo: Zone | null; christmas: boolean; cinema: boolean; active: boolean; onShown: () => void; onZone: (z: Zone) => void; badgeRefs: Record<Zone, HTMLElement | null> }) {
   const [level, setLevel] = useState(0);
-  const dress = christmas ? 'festive' : 'daily';
+  const dress = `${christmas ? 'festive' : 'daily'}${cinema ? ' cinema' : ''}`;
   const [warm, setWarm] = useState(''); // the dress whose shaders are ready
   return (
     <div className="palazzo-canvas">
@@ -472,12 +502,12 @@ export function PalazzoScene({ flyTo, onZone, badgeRefs, christmas, active, onSh
         <FogDrift />
         <Stars radius={80} depth={40} count={700} factor={3} fade speed={0.3} />
         <Lighting christmas={christmas} />
-        <Building onZone={onZone} christmas={christmas} opening={flyTo === 'gift'} />
+        <Building onZone={onZone} christmas={christmas} cinema={cinema} opening={flyTo === 'gift'} />
         {AMBIENCE}
         <CameraRig flyTo={flyTo} active={active} />
         <BadgeProjector refs={badgeRefs} />
         {level < SHARPNESS.length - 1 && <Effects />}
-        <Warm version={dress} offscreen onFrame={(canvas) => rememberView(christmas, canvas)} onReady={() => setWarm(dress)} onShown={onShown} />
+        <Warm version={dress} offscreen onFrame={(canvas) => rememberView({ christmas, cinema }, canvas)} onReady={() => setWarm(dress)} onShown={onShown} />
       </Canvas>
     </div>
   );

@@ -3,16 +3,17 @@ import { DECOR_END, LETTER_DRAFT } from '../data/christmas';
 import { readJson, writeStorage } from '../lib/storage';
 import { usePolling } from './poll';
 
-type Saved = { startedAt: number; letter: string };
+type Saved = { startedAt: number; letter: string; cinemaAt?: number };
 type Christmas = {
   active: boolean;
   decor: boolean;
   preview: boolean;
   started: boolean;
   loaded: boolean;
+  cinema: boolean; // the cinema opens once the film of the surprise is over
   letter: string;
   setPreview: (on: boolean) => void;
-  update: (change: { started?: boolean; letter?: string }) => Promise<boolean>;
+  update: (change: { started?: boolean; letter?: string; cinema?: true }) => Promise<boolean>;
 };
 
 const ChristmasContext = createContext<Christmas | null>(null);
@@ -32,7 +33,7 @@ export function ChristmasProvider({ room, children }: { room: string; children: 
     const response = await fetch(`/api/natale?room=${encodeURIComponent(room)}`, { cache: 'no-store', ...init });
     if (!response.ok) throw new Error('natale');
     const next = (await response.json()) as Saved;
-    setSaved((current) => (current.startedAt === next.startedAt && current.letter === next.letter ? current : next));
+    setSaved((current) => (current.startedAt === next.startedAt && current.letter === next.letter && current.cinemaAt === next.cinemaAt ? current : next));
     writeStorage(key, next);
     setLoaded(true);
   }, [room, key]);
@@ -48,6 +49,7 @@ export function ChristmasProvider({ room, children }: { room: string; children: 
       preview: preview && !started,
       started,
       loaded,
+      cinema: Boolean(saved.cinemaAt) || (preview && !started),
       letter: saved.letter || LETTER_DRAFT,
       setPreview: (on) => {
         if (on) sessionStorage.setItem(PREVIEW, '1'); else sessionStorage.removeItem(PREVIEW);
