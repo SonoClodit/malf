@@ -14,7 +14,7 @@ async function handler(request) {
   if (!room || room.length > 200) return json({ error: "Parametro 'room' mancante o non valido" }, 400);
   const path = `malf/rooms/${createHash('sha256').update(room).digest('hex')}/natale-2026.json`;
   try {
-    const file = await get(path, { access: 'private' });
+    const file = await get(path, { access: 'private', useCache: false });
     const saved = file ? JSON.parse(await new Response(file.stream).text()) : {};
     const current = { startedAt: Number(saved.startedAt) || 0, letter: typeof saved.letter === 'string' ? saved.letter : '' };
     if (request.method === 'GET') return json(current);

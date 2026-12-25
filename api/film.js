@@ -22,7 +22,7 @@ async function handler(request) {
   const options = { access: 'private', addRandomSuffix: false, allowOverwrite: true };
   try {
     if (request.method === 'GET') {
-      const file = await get(path, { access: 'private' });
+      const file = await get(path, { access: 'private', useCache: part !== null }); // parts never change, the list does
       if (!file) return json({ error: 'Nessun film' }, 404);
       if (part === null) return json(JSON.parse(await new Response(file.stream).text()));
       return new Response(file.stream, { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'private, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' } });

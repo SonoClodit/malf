@@ -11,7 +11,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 const pathFor = (room) => `malf/rooms/${createHash('sha256').update(room).digest('hex')}/orders.json`;
 
 async function load(path) {
-  const file = await get(path, { access: 'private' });
+  const file = await get(path, { access: 'private', useCache: false });
   if (!file) return { orders: [], updatedAt: 0 };
   const payload = JSON.parse(await new Response(file.stream).text());
   return { orders: Array.isArray(payload.orders) ? payload.orders : [], updatedAt: Number(payload.updatedAt) || 0 };

@@ -36,11 +36,11 @@ async function handler(request) {
   try {
     if (request.method === 'GET') {
       if (url.searchParams.get('mode') === 'meta') {
-        const file = await get(p.meta, { access: 'private' });
+        const file = await get(p.meta, { access: 'private', useCache: false });
         if (!file) return json({ updatedAt: 0 });
         return json({ updatedAt: Number((await readJson(file)).updatedAt) || 0 });
       }
-      const file = await get(p.data, { access: 'private' });
+      const file = await get(p.data, { access: 'private', useCache: false });
       if (!file) return json({ albums: [], updatedAt: 0 });
       const payload = await readJson(file);
       return json({ albums: Array.isArray(payload.albums) ? payload.albums : [], updatedAt: Number(payload.updatedAt) || 0 });
@@ -57,10 +57,10 @@ async function handler(request) {
       // Optimistic concurrency: the client sends the updatedAt it last saw.
       const expected = request.headers.get('x-expected-updated-at');
       if (expected !== null) {
-        const current = await get(p.meta, { access: 'private' });
+        const current = await get(p.meta, { access: 'private', useCache: false });
         const currentAt = current ? Number((await readJson(current)).updatedAt) || 0 : 0;
         if (currentAt !== Number(expected)) {
-          const remote = await get(p.data, { access: 'private' });
+          const remote = await get(p.data, { access: 'private', useCache: false });
           const payload = remote ? await readJson(remote) : { albums: [], updatedAt: 0 };
           return json({ error: 'conflict', albums: payload.albums || [], updatedAt: currentAt }, 409);
         }
