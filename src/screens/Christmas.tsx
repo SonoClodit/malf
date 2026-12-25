@@ -5,18 +5,18 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ConfirmSheet } from '../components/Sheet';
 import { SnowFall } from '../components/SnowFall';
 import { CHRISTMAS_DAY, VOUCHERS, voucherLine } from '../data/christmas';
-import type { Photo } from '../lib/api';
 import { goBack, navigate } from '../lib/router';
 import { closeSounds, wakeSounds } from '../lib/sfx';
 import { togetherStats } from '../lib/time';
 import type { Gesture, Phase } from '../scene/AirPods';
-import { useAlbums } from '../state/albums';
+import { Cinema } from './Cinema';
 import { useBistro } from '../state/bistro';
 import { useChristmas } from '../state/christmas';
 import { useSong } from '../state/song';
+import { useStoryPhotos } from '../state/story';
 import { useToast } from '../state/toast';
 
-const STEPS = ['inizio', 'airpods', 'foto', 'lettera', 'buoni'] as const;
+const STEPS = ['inizio', 'airpods', 'foto', 'lettera', 'buoni', 'cinema'] as const; // cinema is not in the story yet: only /regia opens it
 type Step = (typeof STEPS)[number];
 const EASE = [0.22, 1, 0.36, 1] as const;
 const rise = (delay: number) => ({ initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.9, delay, ease: EASE } });
@@ -28,7 +28,7 @@ export function ChristmasScreen({ step }: { step?: string }) {
   const go = (next: Step) => navigate(`/natale/${next}`, { replace: true });
   return (
     <section className={`natale step-${current}`} aria-label="Il regalo di Natale">
-      {current !== 'foto' && <SnowFall />}
+      {current !== 'foto' && current !== 'cinema' && <SnowFall />}
       <AnimatePresence mode="wait">
         <motion.div key={current} className="natale-step" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}>
           {current === 'inizio' && <Opening onNext={() => go('airpods')} />}
@@ -36,6 +36,7 @@ export function ChristmasScreen({ step }: { step?: string }) {
           {current === 'foto' && <Photos onNext={() => go('lettera')} />}
           {current === 'lettera' && <Letter onNext={() => go('buoni')} />}
           {current === 'buoni' && <Vouchers />}
+          {current === 'cinema' && <Cinema />}
         </motion.div>
       </AnimatePresence>
       <header className="natale-bar">
@@ -139,21 +140,10 @@ function OnFail({ run }: { run: () => void }) {
   return null;
 }
 
-const MAX_PHOTOS = 24;
 const PHOTO_MS = 4200;
-const FALLBACK: Photo[] = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'hands'].map((id) => ({ id, data: `/media/${id}.jpeg` }));
 
 function Photos({ onNext }: { onNext: () => void }) {
-  const { albums, status } = useAlbums();
-  // Chosen once the albums are here, evenly across all of them; later syncs must not restart the story.
-  const [photos, setPhotos] = useState<Photo[] | null>(null);
-  useEffect(() => {
-    if (photos || status === 'loading') return;
-    const all = albums.flatMap((album) => album.photos);
-    const count = Math.min(MAX_PHOTOS, all.length);
-    setPhotos(count ? Array.from({ length: count }, (_, i) => all[Math.floor((i * all.length) / count)]) : FALLBACK);
-  }, [albums, status, photos]);
-
+  const photos = useStoryPhotos();
   const [index, setIndex] = useState(0);
   const [ready, setReady] = useState(false);
   const last = photos !== null && index >= photos.length;

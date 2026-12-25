@@ -284,6 +284,12 @@ html.bottom-band { --bottom-pad: 0px; }
 .unbox-words h2 { font-size: 33px; line-height: 1.1; text-wrap: balance; }
 .unbox-words p { max-width: 300px; color: var(--text-2); font-size: 16px; }
 .unbox-words .button { margin-top: 10px; }
+.cinema { position: absolute; inset: 0; background: #0C0709; }
+.cinema-words { padding-top: 90px; background: linear-gradient(transparent, rgba(12, 7, 9, 0.82) 60%); }
+.cinema-turn { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 26px); translate: -50% 0; display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 18px; border-radius: 23px; background: rgba(28, 7, 14, 0.62); color: var(--text); font-size: 14px; white-space: nowrap; }
+.cinema-turn.on { left: 12px; bottom: auto; top: 50%; translate: 0 -50%; width: 46px; padding: 0; justify-content: center; opacity: 0.55 !important; }
+.cinema-turn.on span { display: none; }
+@media (orientation: landscape) { .cinema-turn { display: none; } }
 .swipe-hint { margin-top: 10px; color: var(--accent-2); animation: hint-down 1.6s var(--ease) infinite; }
 .swipe-hint.at-paper { animation-name: hint-side; }
 .swipe-hint.at-case { animation-name: hint-up; }
