@@ -3,9 +3,10 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Batch, paint } from './batch';
 import type { AirKind, Look, Slot } from './looks';
+import { metreUv } from './matter';
 import { STILL } from './motion';
 import { buildProp } from './props';
-import { VIEW, type Layer } from './views';
+import { Growth, Pool, Wall, type Scenery } from './World';
 
 // What a film brings into the room: the painted wall, the poster, the objects, what floats in the air.
 // `dim` is how lit the room is, from 0 to 1: the change happens in the dark.
@@ -23,22 +24,6 @@ const SLOT: Record<Slot, { at: [number, number, number]; turn?: number; size?: n
   bed: { at: [2.02, 0.57, 2.24], size: 0.84 },
   ceiling: { at: [1.75, 2.95, 1.3] },
 };
-
-// From the bed one looks at the left part of the wall: the middle of the landscape goes there.
-const SHIFT = 0.16;
-export function paintView(layers: Layer[]) {
-  const view = drawView(layers);
-  view.wrapS = THREE.MirroredRepeatWrapping;
-  view.offset.x = SHIFT;
-  return view;
-}
-const drawView = (layers: Layer[]) => paint(VIEW.w, VIEW.h, (ctx) => {
-  layers.forEach((layer) => { ctx.save(); layer(ctx); ctx.restore(); });
-  // darker towards the corners, like paint on a real wall
-  const corner = ctx.createRadialGradient(VIEW.w / 2, VIEW.h * 0.45, VIEW.h * 0.35, VIEW.w / 2, VIEW.h * 0.45, VIEW.w * 0.62);
-  corner.addColorStop(0, 'rgba(12,6,10,0)'); corner.addColorStop(1, 'rgba(12,6,10,0.55)');
-  ctx.fillStyle = corner; ctx.fillRect(0, 0, VIEW.w, VIEW.h);
-});
 
 /* ---------- The air ---------- */
 
@@ -86,8 +71,8 @@ void main() {
   p = vec2(c * p.x - s * p.y, (s * p.x + c * p.y) / vFlat);
   if (abs(p.x) > 0.5 || abs(p.y) > 0.5) discard;
   vec4 t = texture2D(map, vec2(p.x + 0.5, 0.5 - p.y));
-  float a = t.a * vAlpha * dim;
-  gl_FragColor = vec4(vTone * (t.rgb / max(t.a, 0.01)) * mix(0.82, 1.15, shine), 1.0);
+  float a = pow(t.a, 1.8) * vAlpha * dim;
+  gl_FragColor = vec4(vTone * (t.rgb / max(t.a, 0.01)) * mix(0.82, 1.05, shine), 1.0);
   #include <colorspace_fragment>
   gl_FragColor = vec4(gl_FragColor.rgb * a, a * (1.0 - shine));
 }`;
@@ -130,6 +115,10 @@ function Air({ air, dim }: { air: Look['air']; dim: RefObject<number> }) {
   return <points geometry={geometry} material={material} frustumCulled={false} />;
 }
 
+// Films by the sea, under it or in the rain leave the floor wet.
+const WET: AirKind[] = ['bubbles', 'rain'];
+export const isWet = (look: Look, scenery: Scenery) => scenery.shore > 0 || WET.includes(look.air[0]);
+
 /* ---------- The room, dressed ---------- */
 
 // A little wooden tray on the bed, for the object that says it best.
@@ -137,13 +126,21 @@ function buildTray() {
   const wood = new Batch();
   wood.add(new THREE.BoxGeometry(0.46, 0.014, 0.3), '#8A5A3A');
   for (const s of [-1, 1]) { wood.add(new THREE.BoxGeometry(0.46, 0.035, 0.012), '#74482C', [0, 0.012, s * 0.15]); wood.add(new THREE.BoxGeometry(0.012, 0.05, 0.3), '#74482C', [s * 0.23, 0.02, 0]); }
-  return wood.build();
+  return metreUv(wood.build());
 }
 
+// What shines by itself is lit from inside: full in the middle, deeper in colour at the edges.
+const GLOW_VERTEX = 'varying vec3 vTone; varying float vFace; void main() { vTone = color; vec4 at = modelViewMatrix * vec4(position, 1.0); vFace = abs(dot(normalize(normalMatrix * normal), normalize(-at.xyz))); gl_Position = projectionMatrix * at; }';
+const GLOW_FRAGMENT = `
+varying vec3 vTone; varying float vFace; uniform float power;
+void main() { gl_FragColor = vec4(mix(vTone * vTone * 0.5, vTone, 0.25 + 0.75 * vFace) * power, 1.0);
+  #include <colorspace_fragment>
+}`;
+
 export type Poster = { texture: THREE.Texture; ratio: number };
-export function Decor({ look, view, poster, solid, dim }: { look: Look; view: THREE.Texture; poster: Poster | null; solid: THREE.Material; dim: RefObject<number> }) {
+export function Decor({ look, scenery, poster, solid, wood, dim }: { look: Look; scenery: Scenery; poster: Poster | null; solid: THREE.Material; wood: THREE.Material; dim: RefObject<number> }) {
   const things = useMemo(() => {
-    const placed = [...look.props, ['popcorn', 'bed'] as const].map(([name, slot, color, scale]) => ({ ...buildProp(name, color), ...SLOT[slot], scale: (scale ?? 1) * (SLOT[slot].size ?? 1) }));
+    const placed = [...look.props, ['popcorn', 'bed'] as const].map(([name, slot, color, scale]) => ({ ...buildProp(name, color, slot === 'ceiling'), ...SLOT[slot], scale: (scale ?? 1) * (SLOT[slot].size ?? 1) }));
     const frame = new THREE.BoxGeometry(1, 1, 0.03);
     return { placed, tray: buildTray(), frame };
   }, [look]);
@@ -152,31 +149,30 @@ export function Decor({ look, view, poster, solid, dim }: { look: Look; view: TH
     things.tray.dispose(); things.frame.dispose();
   }, [things]);
   const m = useMemo(() => ({
-    glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
-    world: new THREE.MeshBasicMaterial({ toneMapped: false }),
+    glow: new THREE.ShaderMaterial({ vertexShader: GLOW_VERTEX, fragmentShader: GLOW_FRAGMENT, vertexColors: true, toneMapped: false, uniforms: { power: { value: 0 } } }),
     poster: new THREE.MeshBasicMaterial({ toneMapped: false }),
     frame: new THREE.MeshStandardMaterial({ color: '#1B1216', roughness: 0.5 }),
   }), []);
   useEffect(() => () => Object.values(m).forEach((material) => material.dispose()), [m]);
-  m.world.map = view;
   m.poster.map = poster?.texture ?? null;
   useFrame(() => {
-    m.glow.color.setScalar(dim.current);
-    m.world.color.setScalar(dim.current * 0.92);
-    m.poster.color.setScalar(dim.current * 0.96);
+    m.glow.uniforms.power.value = dim.current * 1.5; // above white: it blooms
+    m.poster.color.setScalar(dim.current * 0.9);
   });
   const ratio = poster?.ratio ?? 2 / 3;
   const w = Math.min(0.66, 0.84 * ratio); const h = w / ratio;
   return (
     <>
-      <mesh position={[2.6, 1.475, 0.006]} material={m.world}><planeGeometry args={[5.2, 2.95]} /></mesh>
+      <Wall scenery={scenery} light={look.light} dim={dim} />
+      <Growth grass={scenery.grass} leaf={scenery.leaf} />
+      {isWet(look, scenery) && <Pool scenery={scenery} light={look.light} dim={dim} />}
       {poster && (
         <group position={[2.62, 1.98, 0.03]}>
           <mesh geometry={things.frame} material={m.frame} scale={[w + 0.05, h + 0.05, 1]} />
           <mesh position={[0, 0, 0.017]} material={m.poster}><planeGeometry args={[w, h]} /></mesh>
         </group>
       )}
-      <mesh geometry={things.tray} material={solid} position={[1.5, 0.592, 2.36]} castShadow receiveShadow />
+      <mesh geometry={things.tray} material={wood} position={[1.5, 0.592, 2.36]} castShadow receiveShadow />
       {things.placed.map(({ solid: body, glow, at, turn = 0, scale }, i) => (
         <group key={i} position={at} rotation={[0, turn, 0]} scale={scale}>
           {body && <mesh geometry={body} material={solid} castShadow receiveShadow />}

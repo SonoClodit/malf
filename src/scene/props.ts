@@ -1,23 +1,44 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Batch } from './batch';
+import { metreUv } from './matter';
+import { fbm } from './surfaces';
 
 // The objects a film brings into the room, built from simple solids. Sizes in metres, standing on y = 0.
 // A colour that starts with * shines by itself.
 type At = [number, number, number];
+// How polished a colour is: 1 is metal, 0.5 glazed or varnished, 0 matte.
+const GLOSS: Record<string, number> = { '#C9A24A': 1, '#F2C14E': 1, '#E9B23C': 1, '#E3C06A': 1, '#C9CDD6': 1, '#D9DEE6': 1, '#E8EAF0': 1, '#9AA0AC': 1, '#C9D2E0': 1, '#6A7284': 1, '#E8F0F4': 0.6, '#17131A': 0.5, '#1C1210': 0.5, '#20131A': 0.5, '#15121A': 0.6, '#0C0B0E': 0.4, '#121014': 0.6 };
+// Stones, petals, popcorn: nothing in nature is a perfect sphere.
+function roughen(facets: THREE.BufferGeometry, r: number, amount: number) {
+  facets.deleteAttribute('normal'); facets.deleteAttribute('uv');
+  const geometry = mergeVertices(facets, 1e-5);
+  const p = geometry.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i += 1) {
+    const x = p.getX(i) / r; const y = p.getY(i) / r; const z = p.getZ(i) / r;
+    const k = 1 + amount * 2 * (fbm(x * 0.5 + y * 0.31 + 4.5, z * 0.5 - y * 0.27 + 4.5, 4, 3, 91) - 0.5);
+    p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k);
+  }
+  geometry.computeVertexNormals();
+  geometry.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(p.count * 2), 2));
+  return geometry;
+}
 class Kit {
   solid = new Batch();
   glow = new Batch();
   private put(geometry: THREE.BufferGeometry, color: string, at: At = [0, 0, 0], turn?: At) {
     if (turn) geometry.rotateX(turn[0]).rotateY(turn[1]).rotateZ(turn[2]);
-    if (color[0] === '*') this.glow.add(geometry, color.slice(1), at); else this.solid.add(geometry, color, at);
+    if (color[0] === '*') { this.glow.add(geometry, color.slice(1), at); return this; }
+    geometry.setAttribute('gloss', new THREE.BufferAttribute(new Float32Array(geometry.getAttribute('position').count).fill(GLOSS[color] ?? 0.12), 1));
+    this.solid.add(geometry, color, at);
     return this;
   }
   box(w: number, h: number, d: number, at: At, c: string, turn?: At, r = 0.008) { return this.put(new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), c, at, turn); }
   tube(top: number, low: number, h: number, at: At, c: string, sides = 24, turn?: At) { return this.put(new THREE.CylinderGeometry(top, low, h, sides), c, at, turn); }
-  ball(r: number, at: At, c: string, s: At = [1, 1, 1], turn?: At) { return this.put(new THREE.SphereGeometry(r, 20, 14).scale(...s), c, at, turn); }
-  gem(r: number, at: At, c: string, s: At = [1, 1, 1], detail = 0) { return this.put(new THREE.IcosahedronGeometry(r, detail).scale(...s), c, at); }
-  ring(R: number, r: number, at: At, c: string, turn?: At, arc = Math.PI * 2) { return this.put(new THREE.TorusGeometry(R, r, 10, 36, arc), c, at, turn); }
+  ball(r: number, at: At, c: string, s: At = [1, 1, 1], turn?: At) { return this.put(new THREE.SphereGeometry(r, r > 0.05 ? 32 : 18, r > 0.05 ? 22 : 12).scale(...s), c, at, turn); }
+  gem(r: number, at: At, c: string, s: At = [1, 1, 1], detail = 0) { const shape = detail ? roughen(new THREE.IcosahedronGeometry(r, r > 0.1 ? 5 : 2), r, r > 0.1 ? 0.5 : 0.4) : new THREE.IcosahedronGeometry(r, 0); return this.put(shape.scale(...s), c, at); }
+  ring(R: number, r: number, at: At, c: string, turn?: At, arc = Math.PI * 2) { return this.put(new THREE.TorusGeometry(R, r, 14, 48, arc), c, at, turn); }
   spin(profile: [number, number][], c: string, at: At = [0, 0, 0], sides = 32) { return this.put(new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), sides), c, at); }
   flat(points: [number, number][], d: number, at: At, c: string, turn?: At) { return this.put(new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y))), { depth: d, bevelEnabled: false }), c, at, turn); }
   wire(points: At[], r: number, c: string, closed = false) { return this.put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), closed), 40, r, 8, closed), c); }
@@ -57,7 +78,7 @@ const BUILD = {
   bamboo: (k: Kit, c = '#7BAA4E') => { for (const [x, z, h] of [[0, 0, 1.7], [0.16, 0.08, 1.4], [-0.15, 0.06, 1.55], [0.04, -0.14, 1.25]]) { k.tube(0.024, 0.028, h, [x, h / 2, z], c, 12); for (let y = 0.2; y < h; y += 0.24) k.ring(0.027, 0.005, [x, y, z], '#5C8238', [Math.PI / 2, 0, 0]); for (let i = 0; i < 6; i += 1) leaf(k, [x, h * (0.55 + i * 0.075), z], 0.2, i * 2.4 + x * 9, -0.3, '#5E9A46'); } },
   pumpkin: (k: Kit, c = '#E07B28') => { round(9, (a) => k.ball(0.12, [Math.cos(a) * 0.08, 0.12, Math.sin(a) * 0.08], c, [0.7, 0.95, 0.7])); k.tube(0.015, 0.025, 0.07, [0, 0.25, 0], '#4C6B34'); },
   // tavola
-  popcorn: (k: Kit, c = '#C3202F') => { round(12, (a, i) => k.box(0.052, 0.19, 0.012, [Math.cos(a) * 0.092, 0.095, Math.sin(a) * 0.092], i % 2 ? '#F9F1E2' : c, [0, -a + Math.PI / 2, 0], 0.003)); k.tube(0.09, 0.09, 0.17, [0, 0.085, 0], '#F9F1E2'); for (let i = 0; i < 34; i += 1) { const a = i * 2.4; const l = Math.sqrt(i / 34) * 0.09; k.gem(0.019, [Math.cos(a) * l, 0.195 + (0.09 - l) * 0.4, Math.sin(a) * l], i % 3 ? '#FFF1C4' : '#F7DC8C', [1, 0.8, 1]); } },
+  popcorn: (k: Kit, c = '#C3202F') => { round(12, (a, i) => k.box(0.052, 0.19, 0.012, [Math.cos(a) * 0.092, 0.095, Math.sin(a) * 0.092], i % 2 ? '#F9F1E2' : c, [0, -a + Math.PI / 2, 0], 0.003)); k.tube(0.09, 0.09, 0.17, [0, 0.085, 0], '#F9F1E2'); for (let i = 0; i < 34; i += 1) { const a = i * 2.4; const l = Math.sqrt(i / 34) * 0.09; k.gem(0.019, [Math.cos(a) * l, 0.195 + (0.09 - l) * 0.4, Math.sin(a) * l], i % 3 ? '#FFF1C4' : '#F7DC8C', [1, 0.8, 1], 1); } },
   spaghetti: (k: Kit) => { k.spin([[0, 0], [0.13, 0.005], [0.18, 0.035], [0.13, 0.02], [0, 0.015]], '#F6F0E4'); for (let i = 0; i < 9; i += 1) k.ring(0.035 + i * 0.01, 0.007, [Math.sin(i * 2) * 0.02, 0.035 + (9 - i) * 0.007, Math.cos(i * 3) * 0.02], '#EFC76A', [Math.PI / 2 + Math.sin(i) * 0.25, 0, 0]); for (const [x, z] of [[0.03, 0.02], [-0.035, 0], [0.005, -0.04]]) k.ball(0.028, [x, 0.115, z], '#7A3420'); k.ball(0.045, [0, 0.09, 0], '#C2321F', [1.3, 0.4, 1.3]); },
   tea: (k: Kit, c = '#E9A6C0') => { k.spin([[0, 0], [0.07, 0.005], [0.09, 0.02], [0, 0.015]], '#FBF4EA', [0.2, 0, 0.05]).spin([[0, 0.02], [0.03, 0.02], [0.055, 0.075], [0.05, 0.075], [0, 0.04]], c, [0.2, 0, 0.05]); k.spin([[0, 0], [0.06, 0], [0.1, 0.06], [0.09, 0.13], [0.05, 0.16], [0, 0.19]], c).ball(0.016, [0, 0.2, 0], '#F2C14E'); k.wire([[0.09, 0.07, 0], [0.14, 0.09, 0], [0.17, 0.15, 0]], 0.014, c).ring(0.045, 0.009, [-0.11, 0.09, 0], c); round(6, (a) => k.ball(0.013, [Math.cos(a) * 0.1, 0.08, Math.sin(a) * 0.1], '#FBF4EA')); },
   cake: (k: Kit, c = '#F6C7D4') => { k.tube(0.17, 0.17, 0.012, [0, 0.006, 0], '#F9F1E2').tube(0.14, 0.14, 0.1, [0, 0.062, 0], '#F6E3C2').tube(0.143, 0.143, 0.035, [0, 0.115, 0], c); round(8, (a) => k.ball(0.02, [Math.cos(a) * 0.105, 0.145, Math.sin(a) * 0.105], '#D6303F')); k.tube(0.006, 0.006, 0.07, [0, 0.165, 0], '#FFFFFF', 8).ball(0.01, [0, 0.21, 0], '*#FFC45A', [0.8, 1.7, 0.8]); },
@@ -142,8 +163,18 @@ const BUILD = {
 };
 
 export type Prop = keyof typeof BUILD;
-export function buildProp(name: Prop, color?: string) {
+// Darker where a thing meets what it stands on and underneath it, like the light really reaches it.
+function occlude(geometry: THREE.BufferGeometry, hanging: boolean) {
+  const p = geometry.getAttribute('position'); const n = geometry.getAttribute('normal'); const c = geometry.getAttribute('color') as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i += 1) {
+    const foot = hanging ? 1 : 0.55 + 0.45 * Math.min(1, Math.max(0, p.getY(i)) / 0.14);
+    const k = foot * (0.8 + 0.2 * n.getY(i));
+    c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k);
+  }
+  return metreUv(geometry);
+}
+export function buildProp(name: Prop, color?: string, hanging = false) {
   const kit = new Kit();
   (BUILD[name] as (k: Kit, c?: string) => unknown)(kit, color);
-  return { solid: kit.solid.empty ? null : kit.solid.build(), glow: kit.glow.empty ? null : kit.glow.build() };
+  return { solid: kit.solid.empty ? null : occlude(kit.solid.build(), hanging), glow: kit.glow.empty ? null : kit.glow.build() };
 }

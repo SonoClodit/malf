@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { addAfterEffect, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { compileScene } from './compile';
 
 const PATIENCE_MS = 8000;
 
@@ -18,12 +19,10 @@ export function Warm({ version = '', offscreen = false, onFrame, onReady, onShow
     let waiting = true;
     const finish = () => { if (waiting) { waiting = false; done.current.onReady(); } };
     const target = offscreen ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) : null;
-    const previous = gl.getRenderTarget();
-    if (target) gl.setRenderTarget(target);
-    gl.compileAsync(scene, camera).then(finish, finish);
-    if (target) { gl.setRenderTarget(previous); target.dispose(); }
+    const stop = compileScene(gl, scene, camera, target, finish);
+    target?.dispose();
     const id = window.setTimeout(finish, PATIENCE_MS);
-    return () => { waiting = false; window.clearTimeout(id); };
+    return () => { waiting = false; stop(); window.clearTimeout(id); };
   }, [gl, scene, camera, offscreen, version]);
 
   useFrame(() => {

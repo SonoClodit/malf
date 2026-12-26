@@ -51,7 +51,7 @@ export function fbm(u: number, v: number, period: number, octaves: number, seed:
 
 // The same noise for every pixel of a square texture. Along a row only the position inside the cell changes, so cells
 // and weights are worked out once per side instead of once per pixel.
-function field(size: number, period: number, octaves: number, seed: number) {
+export function field(size: number, period: number, octaves: number, seed: number) {
   const sum = new Float64Array(size * size);
   const low = new Uint16Array(size);
   const high = new Uint16Array(size);
@@ -88,7 +88,7 @@ function field(size: number, period: number, octaves: number, seed: number) {
 type Sample = { height: number; tone: number; rough: number; ao: number };
 export type Surface = { map: THREE.Texture; normalMap: THREE.Texture; roughnessMap: THREE.Texture; aoMap: THREE.Texture };
 
-function bake(size: number, relief: number, repeat: number, sample: (u: number, v: number, i: number) => Sample): Surface {
+export function bake(size: number, relief: number, repeat: number, sample: (u: number, v: number, i: number) => Sample): Surface {
   const height = new Float32Array(size * size);
   const tone = new Uint8Array(size * size * 4);
   const normal = new Uint8Array(size * size * 4);
@@ -101,7 +101,7 @@ function bake(size: number, relief: number, repeat: number, sample: (u: number, 
       const t = Math.min(255, s.tone * 255);
       const o = i * 4;
       tone[o] = tone[o + 1] = tone[o + 2] = t;
-      packed[o] = s.ao * 255;
+      packed[o] = Math.min(255, s.ao * 255);
       packed[o + 1] = Math.min(255, s.rough * 255);
       tone[o + 3] = packed[o + 3] = 255;
     }
@@ -135,7 +135,7 @@ function bake(size: number, relief: number, repeat: number, sample: (u: number, 
   return { map: texture(tone, true), normalMap: texture(normal), roughnessMap: shared, aoMap: shared };
 }
 
-const smooth = (a: number, b: number, x: number) => fade(Math.min(1, Math.max(0, (x - a) / (b - a))));
+export const smooth = (a: number, b: number, x: number) => fade(Math.min(1, Math.max(0, (x - a) / (b - a))));
 const once = <T,>(make: () => T) => { let value: T | undefined; return () => (value ??= make()); };
 
 const COLS = 4;

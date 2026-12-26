@@ -1,13 +1,16 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { MeshReflectorMaterial, PerformanceMonitor } from '@react-three/drei';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import * as THREE from 'three';
 import { Batch, paint } from './batch';
-import { Decor, paintView, type Poster } from './Decor';
+import { Decor, isWet, type Poster } from './Decor';
+import { Effects } from './Effects';
 import { LOOKS } from './looks';
+import { matter, metreUv, mood, plasterRelief, relief, skinRelief, weaveRelief, woodRelief } from './matter';
 import { STILL } from './motion';
 import { fbm } from './surfaces';
+import { paintView, Shafts, SUN } from './World';
 
 // The bedroom, in metres, from the floor plan and the photos: x from the windows to the door, z from the wall
 // with the desk (where the films are projected) to the wall with the bed.
@@ -58,11 +61,6 @@ const plaster = (tone: string) => paint(512, 288, (ctx) => {
   };
   shade(0, 0, 52, 0); shade(512, 0, 460, 0); shade(0, 0, 0, 40); shade(0, 288, 0, 236);
 });
-const woodGrain = () => paint(256, 256, (ctx) => {
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(0, 0, 256, 256);
-  for (let y = 0; y < 256; y += 1) { ctx.fillStyle = `rgba(92,62,40,${0.05 + 0.2 * fbm(0.3, y / 256, 22, 3, 4)})`; ctx.fillRect(0, y, 256, 1); }
-});
 // The green blanket, in squares with a stitched border.
 const GREENS = ['#2F6B4C', '#3F8260', '#25563D', '#4E9470', '#356F55', '#1F4A35'];
 const quilt = (relief: boolean, tones = GREENS) => paint(512, 512, (ctx) => {
@@ -80,6 +78,18 @@ const quilt = (relief: boolean, tones = GREENS) => paint(512, 512, (ctx) => {
     ctx.strokeRect(x + 7, y + 7, 114, 114);
     ctx.setLineDash([]); ctx.strokeStyle = 'rgba(8,26,18,0.55)'; ctx.lineWidth = 3; ctx.strokeRect(x, y, 128, 128);
   }
+});
+// Where the furniture meets the floor no light arrives: soft dark shapes, from the floor plan.
+const contactShade = () => paint(520, 400, (ctx) => {
+  ctx.clearRect(0, 0, 520, 400);
+  const dark = (x0: number, z0: number, x1: number, z1: number, k: number, soft: number) => {
+    ctx.shadowColor = `rgba(6,3,5,${k})`; ctx.shadowBlur = soft; ctx.shadowOffsetX = 2000; ctx.fillStyle = '#000000';
+    ctx.fillRect(x0 * 100 - 2000, z0 * 100, (x1 - x0) * 100, (z1 - z0) * 100);
+  };
+  dark(0.88, 1.92, 2.32, 4, 0.85, 34); dark(2.42, 3.4, 5.2, 4, 0.8, 26); dark(0.2, 3.38, 0.84, 3.86, 0.8, 22);
+  dark(1.02, 0.08, 1.42, 0.68, 0.75, 18); dark(1.58, 0, 2.36, 0.42, 0.75, 20); dark(2.62, 0.14, 3.24, 0.82, 0.6, 26);
+  dark(3.5, 0.12, 4.15, 0.62, 0.35, 30); dark(0.42, 0.7, 0.88, 1.18, 0.35, 26); dark(4.52, 2.52, 4.95, 2.92, 0.35, 24);
+  dark(-0.2, -0.2, 5.4, 0.02, 0.7, 24); dark(-0.2, -0.2, 0.02, 4.2, 0.7, 24); dark(5.18, -0.2, 5.4, 4.2, 0.7, 24);
 });
 const heartsRug = () => paint(256, 512, (ctx) => {
   ctx.fillStyle = '#CFC4AE'; ctx.fillRect(0, 0, 256, 512);
@@ -230,7 +240,7 @@ function buildFurniture() {
   }
   put(matte, WHITE, 0.02, 0.2, 2.72, 2.86, 0.02, 3.86, 0.008);
 
-  return { matte: matte.build(), wood: wood.build(), cloth: cloth.build(), shiny: shiny.build() };
+  return { matte: metreUv(matte.build()), wood: metreUv(wood.build()), cloth: metreUv(cloth.build()), shiny: shiny.build() };
 }
 
 // The wall of the windows, with its two openings.
@@ -427,35 +437,35 @@ const loadCover = (title: Title): Promise<Slide> => loadSlide(title.cover).catch
   return { texture, ratio: 2 / 3, tint: new THREE.Color('#8A4A5C') };
 });
 
-function Stage({ phase, large, video, photos, onSeated, onEnd, title, gaze, quick = false }: Props) {
+function Stage({ phase, large, video, photos, onSeated, onEnd, title, gaze, quick = false, rich }: Props & { rich: boolean }) {
   const { gl } = useThree();
   const shapes = useMemo(() => ({
     ...buildFurniture(), blanket: buildBlanket(), pillow: buildPillow(), beam: buildBeam(), windows: buildWindowWall(),
     curtains: [buildCurtain(0.12, 1.02, 9), buildCurtain(1.45, 2.75, 12), buildCurtain(3.1, 3.84, 7)],
   }), []);
   const m = useMemo(() => {
-    const grain = woodGrain();
-    grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
-    const green = quilt(false); const relief = quilt(true);
-    relief.colorSpace = THREE.NoColorSpace;
-    green.wrapS = green.wrapT = relief.wrapS = relief.wrapT = THREE.RepeatWrapping;
+    const green = quilt(false); const stitched = quilt(true);
+    stitched.colorSpace = THREE.NoColorSpace;
+    green.wrapS = green.wrapT = stitched.wrapS = stitched.wrapT = THREE.RepeatWrapping;
     const wave = new THREE.TextureLoader().load('/media/onda.jpg');
     wave.colorSpace = THREE.SRGBColorSpace;
     return {
-      wall: new THREE.MeshStandardMaterial({ map: plaster('#EDE5D6'), roughness: 0.95, side: THREE.DoubleSide }),
-      front: new THREE.MeshStandardMaterial({ map: plaster('#EDE5D6'), roughness: 0.95 }),
-      ceiling: new THREE.MeshStandardMaterial({ map: plaster('#E4DDD0'), roughness: 1 }),
-      matte: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }),
-      wood: new THREE.MeshStandardMaterial({ vertexColors: true, map: grain, roughness: 0.55 }),
-      cloth: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }),
-      shiny: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.15 }),
-      blanket: new THREE.MeshPhysicalMaterial({ map: green, bumpMap: relief, bumpScale: 2.4, roughness: 0.92, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color('#7FC79C'), side: THREE.DoubleSide }),
-      pillow: new THREE.MeshStandardMaterial({ color: '#EFECE6', roughness: 0.95 }),
-      curtain: new THREE.MeshStandardMaterial({ color: '#F3E9D3', roughness: 1, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false, emissive: '#5B4A5C', emissiveIntensity: 0.16 }),
+      wall: matter(new THREE.MeshStandardMaterial({ map: plaster('#EDE5D6'), side: THREE.DoubleSide, ...relief(plasterRelief, 0.55) }), { rim: 0 }),
+      front: matter(new THREE.MeshStandardMaterial({ map: plaster('#EDE5D6'), ...relief(plasterRelief, 0.55) }), { rim: 0 }),
+      ceiling: matter(new THREE.MeshStandardMaterial({ map: plaster('#E4DDD0'), ...relief(plasterRelief, 0.4) }), { rim: 0 }),
+      matte: matter(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.68, ...relief(skinRelief, 0.18) })),
+      prop: matter(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, ...relief(skinRelief, 0.5) }), { rim: 0.3, sss: 0.25, gloss: true }),
+      wood: matter(new THREE.MeshStandardMaterial({ vertexColors: true, ...woodRelief(), normalScale: new THREE.Vector2(0.5, 0.5) })),
+      cloth: matter(new THREE.MeshStandardMaterial({ vertexColors: true, ...relief(weaveRelief, 0.8) }), { rim: 0.2 }),
+      shiny: matter(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.35 })),
+      blanket: new THREE.MeshPhysicalMaterial({ map: green, bumpMap: stitched, bumpScale: 2.4, roughness: 0.92, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color('#7FC79C'), side: THREE.DoubleSide }),
+      pillow: matter(new THREE.MeshStandardMaterial({ color: '#EFECE6', ...relief(weaveRelief, 0.5) }), { rim: 0.12, sss: 0.3 }),
+      curtain: matter(new THREE.MeshStandardMaterial({ color: '#F3E9D3', transparent: true, opacity: 0.74, side: THREE.DoubleSide, depthWrite: false, emissive: '#5B4A5C', emissiveIntensity: 0.16, ...relief(weaveRelief, 0.6) }), { rim: 0.05, sss: 0.14 }),
+      contact: new THREE.MeshBasicMaterial({ map: contactShade(), transparent: true, depthWrite: false }),
       night: new THREE.MeshBasicMaterial({ map: outside() }),
       glass: new THREE.MeshStandardMaterial({ color: '#AEBBC0', roughness: 0.5, emissive: '#5A4B3A', emissiveIntensity: 0.25 }),
       wave: new THREE.MeshStandardMaterial({ map: wave, roughness: 0.6, emissive: '#FFFFFF', emissiveMap: wave, emissiveIntensity: 0.3 }),
-      rug: new THREE.MeshStandardMaterial({ map: heartsRug(), roughness: 1 }),
+      rug: matter(new THREE.MeshStandardMaterial({ map: heartsRug(), ...relief(weaveRelief, 1.4) }), { rim: 0 }),
       lamp: new THREE.MeshBasicMaterial({ color: '#FFE2B0', toneMapped: false }),
       lens: new THREE.MeshBasicMaterial({ color: '#000000', toneMapped: false }),
       film: new THREE.ShaderMaterial({
@@ -488,8 +498,23 @@ function Stage({ phase, large, video, photos, onSeated, onEnd, title, gaze, quic
   const wanted = phase === 'theme' && title && LOOKS[title.id] ? title.id : null;
   const [worn, setWorn] = useState(wanted);
   const look = worn ? LOOKS[worn] : null;
-  const dress = useMemo(() => (look ? { view: paintView(look.view), quilt: quiltOf(look.bed) } : null), [look]);
+  const dress = useMemo(() => (look ? { ...paintView(look.view, look.light), quilt: quiltOf(look.bed) } : null), [look]);
   const plain = useMemo(() => ({ view: m.night.map, quilt: m.blanket.map }), [m]);
+  // What polished things reflect: the landscape of the film, or a dark room with a warm lamp.
+  const scene = useThree((state) => state.scene);
+  const night = useMemo(ambience, []);
+  useEffect(() => () => night.dispose(), [night]);
+  useEffect(() => {
+    const source = dress ? dress.view : night;
+    const mirror = source.clone(); mirror.mapping = THREE.EquirectangularReflectionMapping; mirror.wrapS = THREE.ClampToEdgeWrapping; mirror.offset.x = 0; mirror.needsUpdate = true;
+    scene.environment = mirror;
+    return () => { scene.environment = null; mirror.dispose(); };
+  }, [dress, night, scene]);
+  const grade = useMemo(() => (look ? gradeOf(look.light, look.bed[0]) : undefined), [look]);
+  const wet = !!look && !!dress && isWet(look, dress);
+  const ready = useRef(false);
+  const drawn = useCallback(() => { ready.current = true; s.current.frames = 0; }, []);
+  useEffect(() => () => { ready.current = false; }, [grade]);
   const [poster, setPoster] = useState<Poster | null>(null);
   const dim = useRef(wanted ? 0 : 1);
   const level = useRef(dim.current);
@@ -505,7 +530,7 @@ function Stage({ phase, large, video, photos, onSeated, onEnd, title, gaze, quic
     m.rug.color.set(look ? look.bed[1] : '#FFFFFF').lerp(c1.set('#FFFFFF'), look ? 0.4 : 0);
     s.current.frames = 0; // and the shadows with it
     lit.current = 0;
-    return () => { dress?.view.dispose(); dress?.quilt.dispose(); m.night.map = plain.view; m.blanket.map = plain.quilt; };
+    return () => { dress?.view.dispose(); dress?.water.dispose(); dress?.quilt.dispose(); m.night.map = plain.view; m.blanket.map = plain.quilt; };
   }, [dress, look, plain, m]);
   useEffect(() => {
     if (!worn || !title || title.id !== worn) return;
@@ -528,12 +553,14 @@ function Stage({ phase, large, video, photos, onSeated, onEnd, title, gaze, quic
   }, [picked]);
 
   // Nothing in the room moves: the shadows are drawn once.
-  useEffect(() => { gl.shadowMap.autoUpdate = false; gl.shadowMap.needsUpdate = true; }, [gl]);
+  useEffect(() => { sun.current?.target.updateMatrixWorld(); gl.shadowMap.autoUpdate = false; gl.shadowMap.needsUpdate = true; }, [gl]);
 
   const lamp = useRef<THREE.PointLight>(null);
   const glow = useRef<THREE.PointLight>(null);
   const bounce = useRef<THREE.PointLight>(null);
   const air = useRef<THREE.HemisphereLight>(null);
+  const sun = useRef<THREE.DirectionalLight>(null);
+  const shaft = useRef({ color: new THREE.Color(), power: 0 });
   const motes = useRef<THREE.Points>(null);
   const s = useRef({ time: 0, frames: 0, seated: false, on: 0, lampLevel: 1, zoom: 0, roll: 0, near: 0, wide: 0, yaw: 0, pitch: 0, next: 0, index: -1, clock: 0, blend: 1, waiting: false, ended: false });
   const deck = useRef<{ current: Slide | null; coming: Slide | null }>({ current: null, coming: null });
@@ -589,7 +616,7 @@ function Stage({ phase, large, video, photos, onSeated, onEnd, title, gaze, quic
     const show = film || browse;
     lit.current += dt;
     if (worn !== wanted) { dim.current = Math.max(0, dim.current - dt / 0.7); if (dim.current === 0) setWorn(wanted); }
-    else if (lit.current > 0.15) dim.current = Math.min(1, dim.current + dt / 1.5);
+    else if (lit.current > 0.15 && (!grade || !rich || ready.current)) dim.current = Math.min(1, dim.current + dt / 1.5);
     const room = ease(dim.current);
     level.current = room;
     c.on = show ? c.on + dt : Math.max(0, Math.min(c.on, 1) - dt * 0.8);
@@ -641,14 +668,26 @@ function Stage({ phase, large, video, photos, onSeated, onEnd, title, gaze, quic
     m.dust.opacity = power * 0.4 * (1 - 0.85 * c.zoom);
     if (motes.current && !STILL) { motes.current.position.y = Math.sin(c.time * 0.21) * 0.06; motes.current.position.x = Math.sin(c.time * 0.13) * 0.07; }
     // dressed, the light comes from the painted wall
-    if (bounce.current) { bounce.current.color.copy(look ? c1.set(look.light).lerp(v1Tint, 0.3) : tint); bounce.current.intensity = look ? room * 2.6 : power * flicker * 3.4; }
+    if (bounce.current) { bounce.current.color.copy(look ? c1.set(look.light).lerp(v1Tint, 0.5) : tint); bounce.current.intensity = look ? room * 2 : power * flicker * 3.4; }
     m.lens.color.copy(tint).multiplyScalar(power * 2.4);
     const lampLevel = c.lampLevel * room;
     m.lamp.color.set('#FFE2B0').multiplyScalar(0.04 + lampLevel);
-    m.night.color.setScalar(look ? room : 1);
-    if (lamp.current) { lamp.current.intensity = lampLevel * (look ? 4.2 : 7.5); lamp.current.color.set(look ? look.light : '#FFD6A6'); if (look) lamp.current.color.lerp(v1Tint, 0.5); }
+    m.night.color.setScalar(look ? room * 0.7 : 1);
+    if (lamp.current) { lamp.current.intensity = lampLevel * (look ? 3.6 : 7.5); lamp.current.color.set(look ? look.light : '#FFD6A6'); if (look) lamp.current.color.lerp(v1Tint, 0.65); }
     if (glow.current) glow.current.intensity = lampLevel * 0.9;
-    if (air.current) { air.current.intensity = 0.16 * room + lampLevel * 0.75; air.current.color.set(look ? look.light : '#FFE9CF'); if (look) air.current.color.lerp(v1Tint, 0.55); }
+    if (air.current) { air.current.intensity = 0.16 * room + lampLevel * 0.75; air.current.color.set(look ? look.light : '#FFE9CF'); if (look) air.current.color.lerp(v1Tint, 0.7); }
+
+    // the sun or the moon through the windows, and what it lights in the air
+    const sky = look ? room : film ? 0.12 : browse ? 0.3 : 1;
+    shaft.current.color.set(look ? look.light : '#9AA6E8');
+    shaft.current.power += ((look ? 1.5 : 0.8) * sky - shaft.current.power) * (look ? 1 : 1 - Math.exp(-dt * 2));
+    if (sun.current) { sun.current.color.copy(shaft.current.color); if (look) sun.current.color.lerp(v1Tint, 0.5); sun.current.intensity = shaft.current.power * (look ? 1.05 : 1.1); }
+    scene.environmentIntensity = look ? room * 0.4 : 0.05 + lampLevel * 0.3;
+    if (!STILL) mood.uTime.value += dt;
+    mood.uRimTone.value.copy(shaft.current.color).multiplyScalar(look ? room : 0.3 * lampLevel);
+    mood.uCaustic.value.set(wet && look ? look.light : '#000000').multiplyScalar(room * 0.45);
+    mood.uHaze.value.copy(shaft.current.color).multiplyScalar(look ? room * 0.12 : 0);
+    mood.uHazeDensity.value = look ? 0.03 : 0;
 
     /* the camera: a walk to the bed, then closer and closer to the film */
     const camera = state.camera as THREE.PerspectiveCamera;
@@ -691,7 +730,7 @@ function Stage({ phase, large, video, photos, onSeated, onEnd, title, gaze, quic
   return (
     <>
       <hemisphereLight ref={air} args={['#FFE9CF', '#3A2A2C', 0.7]} />
-      <directionalLight position={[-3, 3.2, 2.4]} intensity={0.22} color="#8E94D8" />
+      <directionalLight ref={sun} position={SUN_AT} target-position={SUN_TO} intensity={0} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-3.4} shadow-camera-right={3.4} shadow-camera-top={3.4} shadow-camera-bottom={-3.4} shadow-camera-near={0.5} shadow-camera-far={13} shadow-bias={-0.0008} shadow-normalBias={0.02} shadow-radius={5} />
       <pointLight ref={lamp} position={[0.72, 1.75, 3.05]} decay={1.5} color="#FFD6A6" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.004} shadow-normalBias={0.05} shadow-radius={4} />
       <pointLight ref={glow} position={[0.48, 0.84, 3.68]} decay={2} color="#FFC98A" />
       <pointLight ref={bounce} position={[SCREEN.x, SCREEN.y, 0.55]} decay={1.5} intensity={0} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-near={0.1} shadow-bias={-0.004} shadow-normalBias={0.05} shadow-radius={5} />
@@ -700,11 +739,12 @@ function Stage({ phase, large, video, photos, onSeated, onEnd, title, gaze, quic
         <planeGeometry args={[W, D]} />
         <MeshReflectorMaterial map={floor} color="#C9CDD0" resolution={512} blur={FLOOR_BLUR} mixBlur={0.8} mixStrength={3} mixContrast={1} mirror={0.6} depthScale={0} roughness={0.55} metalness={0.05} />
       </mesh>
-      <mesh rotation={[Math.PI / 2, 0, 0]} position={[W / 2, H, D / 2]} material={m.ceiling}><planeGeometry args={[W, D]} /></mesh>
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[W / 2, H, D / 2]} material={m.ceiling} castShadow receiveShadow><planeGeometry args={[W, D]} /></mesh>
       <mesh position={[W / 2, H / 2, 0]} material={m.front} receiveShadow><planeGeometry args={[W, H]} /></mesh>
-      <mesh position={[W / 2, H / 2, D]} rotation={[0, Math.PI, 0]} material={m.wall} receiveShadow><planeGeometry args={[W, H]} /></mesh>
+      <mesh position={[W / 2, H / 2, D]} rotation={[0, Math.PI, 0]} material={m.wall} castShadow receiveShadow><planeGeometry args={[W, H]} /></mesh>
       <mesh position={[W, H / 2, D / 2]} rotation={[0, -Math.PI / 2, 0]} material={m.wall} receiveShadow><planeGeometry args={[D, H]} /></mesh>
-      <mesh rotation={[0, -Math.PI / 2, 0]} geometry={shapes.windows} material={m.wall} receiveShadow />
+      <mesh rotation={[0, -Math.PI / 2, 0]} geometry={shapes.windows} material={m.wall} castShadow receiveShadow />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[W / 2, 0.004, D / 2]} material={m.contact}><planeGeometry args={[W, D]} /></mesh>
       <mesh position={[-11, 2.4, D / 2]} rotation={[0, Math.PI / 2, 0]} material={m.night}><planeGeometry args={[34, 17]} /></mesh>
       {[0.87, 1.555].map((z) => <mesh key={z} position={[W - 0.026, 1.14, z]} rotation={[0, -Math.PI / 2, 0]} material={m.glass}><planeGeometry args={[0.42, 1.7]} /></mesh>)}
 
@@ -721,7 +761,9 @@ function Stage({ phase, large, video, photos, onSeated, onEnd, title, gaze, quic
       <mesh position={[LENS.x, LENS.y, 3.56]} rotation={[0, Math.PI, 0]} material={m.lens}><circleGeometry args={[0.032, 28]} /></mesh>
 
       <mesh position={[SCREEN.x, SCREEN.y, 0.012]} material={m.film}><planeGeometry args={[SCREEN.w, SCREEN.h]} /></mesh>
-      {look && dress && <Decor key={worn} look={look} view={dress.view} poster={poster} solid={m.matte} dim={level} />}
+      {look && dress && <Decor key={worn} look={look} scenery={dress} poster={poster} solid={m.prop} wood={m.wood} dim={level} />}
+      {rich && grade && <Effects grade={grade} bloom={0.24} exposure={1.05} onReady={drawn} />}
+      <Shafts light={shaft} />
       <mesh geometry={shapes.beam} material={m.beam} frustumCulled={false} />
       <points ref={motes} geometry={dust} material={m.dust} />
     </>
@@ -729,22 +771,30 @@ function Stage({ phase, large, video, photos, onSeated, onEnd, title, gaze, quic
 }
 const v1Tint = new THREE.Color('#FFFFFF');
 const UP = new THREE.Vector3(0, 1, 0);
+const SUN_TO = new THREE.Vector3(1.9, 1.1, 1.9);
+const SUN_AT = SUN.clone().normalize().multiplyScalar(7).add(SUN_TO);
+const ambience = () => paint(256, 128, (ctx) => {
+  const g = ctx.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#5A4A44'); g.addColorStop(0.5, '#3A2A2C'); g.addColorStop(1, '#15100F');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 128);
+  ctx.fillStyle = '#FFD9A8'; ctx.fillRect(150, 40, 22, 10); ctx.fillStyle = '#7A86C8'; ctx.fillRect(20, 34, 26, 30); ctx.fillRect(56, 34, 26, 30);
+});
+// The shadows take the colour of the blanket, the lights that of the film.
+function gradeOf(light: string, dark: string) {
+  const even = (color: string, k: number) => { const c = new THREE.Color(color); const l = Math.max(0.02, (c.r + c.g + c.b) / 3); return c.multiplyScalar(1 / l).lerp(v1Tint, k); };
+  return { low: even(dark, 0.9), high: even(light, 0.9) };
+}
 
 // Outside the component: a new array at each render would rebuild the reflection from scratch.
 const FLOOR_BLUR: [number, number] = [140, 40];
 
 export default function RoomScene(props: Props) {
+  // On a slow phone first the picture gets a little softer, then the glow and the grading go.
+  const [tired, setTired] = useState(0);
   return (
-    <Canvas shadows dpr={[1, 2]} camera={{ fov: 70, near: 0.05, far: 30, position: [4.75, 1.62, 0.75] }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}>
+    <Canvas shadows dpr={Math.min(window.devicePixelRatio, [2, 1.5, 1.25][tired])} camera={{ fov: 70, near: 0.05, far: 30, position: [4.75, 1.62, 0.75] }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}>
       <color attach="background" args={['#0C0709']} />
-      <Sharpness />
-      <Stage {...props} />
+      <PerformanceMonitor onDecline={() => setTired((current) => Math.min(current + 1, 2))} />
+      <Stage {...props} rich={tired < 2} />
     </Canvas>
   );
-}
-
-// On a slow phone the picture gets a little softer instead of stuttering.
-function Sharpness() {
-  const setDpr = useThree((state) => state.setDpr);
-  return <PerformanceMonitor flipflops={2} onDecline={() => setDpr(Math.min(window.devicePixelRatio, 1.25))} />;
 }
